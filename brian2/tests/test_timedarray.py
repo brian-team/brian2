@@ -2,8 +2,10 @@ import pytest
 
 from brian2 import *
 from brian2.devices.device import reinit_and_delete
+from brian2.input.timedarray import _find_K
 from brian2.tests.utils import assert_allclose
 from brian2.utils.caching import _hashable
+from brian2.utils.logger import catch_logs
 
 
 @pytest.mark.codegen_independent
@@ -126,6 +128,81 @@ def test_timedarray_repeated_use():
         assert G.x[0] == 6 * (run_idx + 1)
 
 
+@pytest.mark.codegen_independent
+def test_timedarray_dt_multiple_floating_point():
+    # Integer multiples of group dt whose floating-point ratio is slightly off
+    # an integer (e.g. 0.3*ms / 0.1*ms == 2.9999999999999996) should be
+    # recognized as aligned and locally constant.
+    dt = defaultclock.dt  # 0.1*ms
+    aligned_dts = [
+        0.3 * ms,
+        0.6 * ms,
+        1.2 * ms,
+        11 * ms,
+        90 * ms,
+        13 * dt,
+        0.3 * ms / 3,
+    ]
+    for ta_dt in aligned_dts:
+        ta = TimedArray([1.0, 2.0], dt=ta_dt)
+        assert ta.is_locally_constant(float(dt))
+        assert ta.is_locally_constant(dt)
+        with catch_logs() as logs:
+            _find_K(float(dt), float(ta_dt))
+        assert not [msg for level, _, msg in logs if level == "WARNING"]
+
+    # Equal dt constructed in two slightly different floating-point ways
+    ta_eq = TimedArray([1.0, 2.0], dt=3 * dt)
+    assert ta_eq.is_locally_constant(float(0.3 * ms))
+    with catch_logs() as logs:
+        _find_K(float(0.3 * ms), float(3 * dt))
+    assert not [msg for level, _, msg in logs if level == "WARNING"]
+
+    # Non-integer multiples and dts smaller than group dt must still be rejected
+    for ta_dt in [0.05 * ms, 0.15 * ms, 0.25 * ms, 0.3001 * ms, 100.00005 * second]:
+        ta = TimedArray([1.0, 2.0], dt=ta_dt)
+        with catch_logs():
+            assert not ta.is_locally_constant(float(dt))
+        with catch_logs() as logs:
+            _find_K(float(dt), float(ta_dt))
+        warnings = [msg for level, _, msg in logs if level == "WARNING"]
+        if ta_dt > dt:
+            assert warnings
+        else:
+            assert not warnings
+
+    # Additive-noise SDE with euler should also accept aligned TimedArray dt
+    ta_sde = TimedArray([1.0, 2.0, 3.0], dt=0.3 * ms)
+    G_sde = NeuronGroup(
+        1,
+        "dv/dt = -v / (10*ms) + ta_sde(t) * xi / sqrt(10*ms) : 1",
+        method="euler",
+        dt=0.1 * ms,
+    )
+    Network(G_sde).run(0.9 * ms)
+
+
+@pytest.mark.standalone_compatible
+def test_timedarray_exact_integration_floating_point_dt():
+    # Exact integration with a TimedArray whose dt is 0.3*ms (3 * 0.1*ms)
+    tau = 10 * ms
+    ta = TimedArray([1.0, 2.0, 3.0], dt=0.3 * ms)
+    G = NeuronGroup(1, "dv/dt = (-v + ta(t)) / tau : 1", method="exact", dt=0.1 * ms)
+    mon = StateMonitor(G, "v", record=0)
+    with catch_logs() as logs:
+        run(0.9 * ms)
+    assert not [msg for level, _, msg in logs if level == "WARNING"]
+    # Compare against analytical piecewise-constant solution
+    v = 0.0
+    decay = np.exp(-float(0.1 * ms / tau))
+    expected = []
+    for step in range(9):
+        expected.append(v)
+        inp = float(step // 3 + 1)
+        v = inp + (v - inp) * decay
+    assert_allclose(mon[0].v, expected)
+
+
 if __name__ == "__main__":
     test_timedarray_direct_use()
     test_timedarray_semantics()
@@ -136,3 +213,5 @@ if __name__ == "__main__":
     test_timedarray_no_upsampling()
     test_long_timedarray()
     test_timedarray_repeated_use()
+    test_timedarray_dt_multiple_floating_point()
+    test_timedarray_exact_integration_floating_point_dt()
