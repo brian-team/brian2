@@ -44,8 +44,9 @@ for working on the code::
     python -m pip install -e ".[test]"
 
 The editable installation picks up changes to Python files in the checkout
-without reinstalling Brian. For a quick run using the NumPy code generation
-target::
+without reinstalling Brian. If you change an extension built at installation
+time, rerun the editable install to rebuild it. For a quick run using the
+NumPy code generation target::
 
     python -c "import brian2; brian2.test('numpy')"
 
