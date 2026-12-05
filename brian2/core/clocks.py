@@ -221,6 +221,18 @@ class EventClock(BaseClock):
 
         self._i_end = end_idx
 
+    @check_units(target_t=second)
+    def _set_t_update_dt(self, target_t=0 * second):
+        """Align a snapshot with the first event at or after ``target_t``.
+
+        Unlike a regular clock, an event clock has no dt to update. The
+        infinity sentinel also makes this work for an exhausted schedule.
+        The next run sets its own interval end via ``set_interval``.
+        """
+        index = np.searchsorted(self._times, float(target_t))
+        self.variables["timestep"].set_value(index)
+        self.variables["t"].set_value(self._times[index])
+
     def __getitem__(self, timestep):
         """
         Get the time at a specific timestep.
