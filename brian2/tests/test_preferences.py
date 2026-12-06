@@ -1,9 +1,10 @@
+import re
 from io import StringIO
 
 import pytest
-from numpy import float32, float64
+from numpy import float32, float64, int32, int64
 
-from brian2 import amp, restore_initial_state, volt
+from brian2 import amp, brian_configuration, prefs, restore_initial_state, volt
 from brian2.core.preferences import (
     BrianGlobalPreferences,
     BrianGlobalPreferencesView,
@@ -248,6 +249,35 @@ def test_deferred_device_preferences_from_file():
     assert level == "WARNING"
     assert name == "brian2.core.preferences"
     assert "devices.some_other_device.test_pref" in message
+
+
+def _summary_line(summary, name):
+    # The line describing the preference `name` in a configuration summary
+    lines = [line for line in summary.splitlines() if re.search(rf"\b{name}\b", line)]
+    assert len(lines) == 1, f"expected one line for {name}, got {lines}"
+    return lines[0]
+
+
+@pytest.mark.codegen_independent
+def test_brian_configuration():
+    # The test suite runs with changed preferences (e.g. codegen.target or
+    # core.default_float_dtype), so only compare against the current values
+    name = "core.default_integer_dtype"
+    old_value = prefs[name]
+    try:
+        prefs[name] = int32
+        summary = brian_configuration()
+        for pref_name, value in prefs.items():
+            basename, endname = pref_name.rsplit(".", 1)
+            representor = prefs.pref_register[basename][0][endname].representor
+            assert representor(value) in _summary_line(summary, pref_name)
+        assert name not in brian_configuration(only_changed=True)
+
+        prefs[name] = int64
+        assert "int64" in _summary_line(brian_configuration(), name)
+        assert "int64" in _summary_line(brian_configuration(only_changed=True), name)
+    finally:
+        prefs[name] = old_value
 
 
 @pytest.mark.codegen_independent
