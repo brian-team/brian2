@@ -281,6 +281,45 @@ def test_brian_configuration():
 
 
 @pytest.mark.codegen_independent
+def test_preferences_get_summary():
+    gp = BrianGlobalPreferences()
+    gp.register_preferences(
+        "a",
+        "docs for a",
+        b=BrianPreference(5, "docs for b"),
+        c=BrianPreference(1 * volt, "docs for c"),
+    )
+    gp.register_preferences(
+        "a.d",
+        "docs for a.d",
+        e=BrianPreference(float64, "docs for e", representor=lambda x: x.__name__),
+    )
+    assert gp.get_summary() == (
+        "# a\na.b = 5\na.c = 1. * volt\n\n# a.d\na.d.e = float64\n"
+    )
+    assert gp.get_summary(only_changed=True) == ""
+
+    gp["a.c"] = 2 * volt
+    gp["a.d.e"] = float32
+    summary = gp.get_summary()
+    assert "a.c = 2. * volt  # default: 1. * volt" in summary
+    assert gp.get_summary(only_changed=True) == (
+        "# a\na.c = 2. * volt  # default: 1. * volt\n\n"
+        "# a.d\na.d.e = float32  # default: float64\n"
+    )
+    # The summary can be read back as a preference file
+    gp.reset_to_defaults()
+    gp.read_preference_file(StringIO(summary))
+    assert gp["a.c"] == 2 * volt
+    assert gp["a.d.e"] is float32
+
+    # Preferences that are set but not registered are listed separately
+    gp._set_preference("x.y", 3)
+    assert "# Set, but not registered" in gp.get_summary(only_changed=True)
+    assert "x.y = 3" in gp.get_summary(only_changed=True)
+
+
+@pytest.mark.codegen_independent
 def test_preference_name_access():
     """
     Test various ways of accessing preferences
