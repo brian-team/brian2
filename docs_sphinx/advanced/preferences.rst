@@ -19,6 +19,19 @@ work, e.g. in ipython, as it offers autocompletion and documentation.
 In ipython, ``prefs.codegen.cpp?`` would display a docstring with all
 the preferences available in the ``codegen.cpp`` category.
 
+To get an overview of the current values of all preferences, e.g. to include
+it in a bug report, use `brian_configuration`. With ``only_changed=True``, it
+only lists the preferences that differ from their default values::
+
+    >>> prefs.codegen.target = 'numpy'  # doctest: +SKIP
+    >>> print(brian_configuration(only_changed=True))  # doctest: +SKIP
+    # codegen
+    codegen.target = 'numpy'  # default: 'auto'
+    <BLANKLINE>
+
+The summary uses the format of preference files (see below), so it can be
+copied into a ``brian_preferences`` file to restore the configuration.
+
 Preference files
 ----------------
 
