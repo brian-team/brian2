@@ -1,10 +1,13 @@
 {# USES_VARIABLES { _spikespace, neuron_index, _timebins, _period_bins, _lastindex, t_in_timesteps } #}
 {% extends 'common_group.py_' %}
 
+{% block before_code %}
+from bisect import bisect_right as _bisect_right
+{% endblock %}
+
 {% block maincode %}
 _the_period    = {{_period_bins}}
 _timebin       = {{t_in_timesteps}}
-_n_spikes      = 0
 
 _lastindex_before = {{_lastindex}}
 
@@ -15,12 +18,12 @@ if _the_period > 0:
     if _lastindex_before > 0 and {{_timebins}}[_lastindex_before - 1] >= _timebin:
         _lastindex_before = 0
 
-_n_spikes = _numpy.searchsorted({{_timebins}}[_lastindex_before:],
-                                _timebin, side='right')
-
-{{_lastindex}} = _lastindex_before + _n_spikes
-
-_indices = {{neuron_index}}[_lastindex_before:_lastindex_before+_n_spikes]
+# Search with scalar comparisons. NumPy's searchsorted would cast the entire
+# remaining int32 array to match the int64 clock on every timestep.
+_end = _bisect_right({{_timebins}}, _timebin, _lastindex_before)
+{{_lastindex}} = _end
+_n_spikes = _end - _lastindex_before
+_indices = {{neuron_index}}[_lastindex_before:_end]
 
 {{_spikespace}}[:_n_spikes] = _indices
 {{_spikespace}}[-1] = _n_spikes
