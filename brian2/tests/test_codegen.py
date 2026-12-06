@@ -714,6 +714,32 @@ def test_cython_extension_cache_reuses_same_include_dirs():
         assert len(dirs) == 1
 
 
+def test_cython_extension_clears_type_identifier_cache():
+    if prefs.codegen.target != "cython":
+        pytest.skip("Cython-only test")
+    import sys
+    import tempfile
+
+    from brian2 import Network, NeuronGroup, defaultclock
+    from brian2.codegen.runtime.cython_rt.extension_manager import (
+        cython_extension_manager,
+    )
+
+    old_cache_dir = prefs["codegen.runtime.cython.cache_dir"]
+    try:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as cache_dir:
+            prefs["codegen.runtime.cython.cache_dir"] = cache_dir
+            cython_extension_manager._code_cache.clear()
+            G = NeuronGroup(2, "dv/dt = -v / (10*ms) : 1", method="exact")
+            Network(G).run(defaultclock.dt)
+            pyrex_types = sys.modules.get("Cython.Compiler.PyrexTypes")
+            type_id_cache = getattr(pyrex_types, "_type_identifier_cache", None)
+            if isinstance(type_id_cache, dict):
+                assert len(type_id_cache) == 0
+    finally:
+        prefs["codegen.runtime.cython.cache_dir"] = old_cache_dir
+
+
 if __name__ == "__main__":
     test_auto_target()
     test_analyse_identifiers()
