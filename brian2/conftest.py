@@ -2,6 +2,7 @@
 Module containing fixtures and hooks used by the pytest test suite.
 """
 
+import gc
 import re
 
 import numpy as np
@@ -12,6 +13,17 @@ from brian2.core.functions import DEFAULT_FUNCTIONS, Function
 from brian2.devices import get_device, reinit_devices
 from brian2.devices.device import reinit_and_delete, set_device
 from brian2.units import ms
+
+
+def pytest_sessionstart(session):
+    if hasattr(gc, "freeze"):
+        gc.collect()
+        gc.freeze()
+
+
+def pytest_sessionfinish(session, exitstatus):
+    if hasattr(gc, "unfreeze"):
+        gc.unfreeze()
 
 
 def pytest_ignore_collect(collection_path, config):
@@ -125,6 +137,6 @@ def pytest_runtest_makereport(item, call):
                 rep.outcome = "skipped"
                 r = call.excinfo._getreprcrash()
                 rep.longrepr = (str(r.path), r.lineno, r.message)
-    else:
+    elif rep.when == "call":
         # clean up after the test (delete directory for standalone)
         reinit_and_delete()
