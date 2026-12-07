@@ -33,6 +33,25 @@ Developers who are not members of the team should fork the repository and work
 in their own repository (if working on multiple issues/features, also using
 branches).
 
+Setting up a conda development environment
+------------------------------------------
+
+From the root of a Brian source checkout, create and activate an environment
+for working on the code::
+
+    conda create --name brian-dev --channel conda-forge python=3.13 pip
+    conda activate brian-dev
+    python -m pip install -e ".[test]"
+
+The editable installation picks up changes to Python files in the checkout
+without reinstalling Brian. If you change an extension built at installation
+time, rerun the editable install to rebuild it. For a quick run using the
+NumPy code generation target::
+
+    python -c "import brian2; brian2.test('numpy')"
+
+See :doc:`testing` for other code generation targets and test options.
+
 Implementing a feature/fixing a bug
 -----------------------------------
 Every new feature or bug fix should be done in a dedicated branch and have
