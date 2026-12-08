@@ -183,10 +183,14 @@ class StateUpdater(CodeRunner):
     """
     The `CodeRunner` that updates the state variables of a `NeuronGroup`
     at every timestep.
+
+    After code generation, ``selected_method`` holds the registered name or
+    callable used to integrate the group's differential equations.
     """
 
     def __init__(self, group, method, method_options=None):
         self.method_choice = method
+        self.selected_method = None
         self.method_options = method_options
         CodeRunner.__init__(
             self,
@@ -278,7 +282,7 @@ class StateUpdater(CodeRunner):
             user_identifiers=set(),
         )
         if len(self.group.equations.diff_eq_names) > 0:
-            stateupdate_output = StateUpdateMethod.apply_stateupdater(
+            stateupdate_output, selected_method = StateUpdateMethod._apply_stateupdater(
                 self.group.equations,
                 variables,
                 self.method_choice,
@@ -292,6 +296,7 @@ class StateUpdater(CodeRunner):
                 # can be modified! i.e. in GSL StateUpdateMethod a custom CodeObject gets added
                 # to the StateUpdater together with some auxiliary information
                 self.abstract_code += stateupdate_output(self)
+            self.selected_method = selected_method
 
         user_code = "\n".join(
             [

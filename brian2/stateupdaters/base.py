@@ -144,7 +144,6 @@ class StateUpdateMethod(metaclass=ABCMeta):
         StateUpdateMethod.stateupdaters[name] = stateupdater
 
     @staticmethod
-    @cached
     def apply_stateupdater(
         equations, variables, method, method_options=None, group_name=None
     ):
@@ -173,13 +172,24 @@ class StateUpdateMethod(metaclass=ABCMeta):
         abstract_code : str
             The code integrating the given equations.
         """
+        code, _ = StateUpdateMethod._apply_stateupdater(
+            equations, variables, method, method_options, group_name
+        )
+        return code
+
+    @staticmethod
+    @cached
+    def _apply_stateupdater(
+        equations, variables, method, method_options=None, group_name=None
+    ):
+        """Return the generated code together with the method that produced it."""
         if isinstance(method, Iterable) and not isinstance(method, str):
             the_method = None
             start_time = time.time()
             for one_method in method:
                 try:
                     one_method_start_time = time.time()
-                    code = StateUpdateMethod.apply_stateupdater(
+                    code, selected_method = StateUpdateMethod._apply_stateupdater(
                         equations, variables, one_method, group_name=group_name
                     )
                     the_method = one_method
@@ -225,12 +235,12 @@ class StateUpdateMethod(metaclass=ABCMeta):
                 # if this is a standard state updater, i.e. if it has a
                 # can_integrate method, check this method and raise a warning if it
                 # claims not to be applicable.
-                stateupdater = method
+                stateupdater = selected_method = method
                 method = getattr(
                     stateupdater, "__name__", repr(stateupdater)
                 )  # For logging, get a nicer name
             elif isinstance(method, str):
-                method = method.lower()  # normalize name to lower case
+                method = selected_method = method.lower()
                 stateupdater = StateUpdateMethod.stateupdaters.get(method, None)
                 if stateupdater is None:
                     raise ValueError(
@@ -258,4 +268,4 @@ class StateUpdateMethod(metaclass=ABCMeta):
                     "method_choice",
                 )
 
-        return code
+        return code, selected_method
