@@ -1156,7 +1156,27 @@ class Quantity(np.ndarray):
                 dim=self.dim,
             )
         elif uf.__name__ in UFUNCS_CHANGE_DIMENSIONS + ["power"]:
-            if uf.__name__ == "sqrt":
+            if method == "reduce":
+                if uf.__name__ != "multiply":
+                    # e.g. a reduction over divisions, its dimensions depend on
+                    # the number of elements in a non-trivial way
+                    return NotImplemented
+                # The product of n values with dimension d has dimension d**n
+                n_values = np.unique(
+                    np.add.reduce(
+                        np.ones(np.shape(inputs[0])),
+                        axis=kwargs.get("axis", 0),
+                        where=kwargs.get("where", True),
+                    )
+                )
+                if n_values.size > 1:
+                    raise TypeError(
+                        "Cannot multiply a different number of values with "
+                        "dimensions for each result element."
+                    )
+                n_values = n_values[0] if n_values.size else 0
+                dim = get_dimensions(inputs[0]) ** int(n_values)
+            elif uf.__name__ == "sqrt":
                 dim = self.dim**0.5
             elif uf.__name__ == "power":
                 fail_for_dimension_mismatch(
@@ -1182,10 +1202,7 @@ class Quantity(np.ndarray):
             elif uf.__name__ == "reciprocal":
                 dim = get_dimensions(inputs[0]) ** -1
             elif uf.__name__ in ("multiply", "dot", "matmul"):
-                if method == "__call__":
-                    dim = get_dimensions(inputs[0]) * get_dimensions(inputs[1])
-                else:
-                    dim = get_dimensions(inputs[0])
+                dim = get_dimensions(inputs[0]) * get_dimensions(inputs[1])
             else:
                 return NotImplemented
             return Quantity(
