@@ -37,7 +37,7 @@ if x:
     sys.exit(x)
 
 # add tag
-os.system(f'git tag -a -m "Release Brian2 {version}" {version}')
+os.system(f'git tag -s -a -m "Release Brian2 {version}" {version}')
 
 # print commands necessary for pushing
 print("Review the last commit: ")
