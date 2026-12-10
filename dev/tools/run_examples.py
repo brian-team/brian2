@@ -78,14 +78,16 @@ class ExampleRun(pytest.Item):
 
 class ExampleCollector(pytest.Collector):
     @classmethod
-    def from_parent(cls, example_dir, parent):
+    def from_parent(cls, example_dir, path, parent):
         collector = super(ExampleCollector, cls)
         if hasattr(collector, 'from_parent'):
             new_collector = collector.from_parent(parent,
-                                                  name='example_collector')
+                                                  name='example_collector',
+                                                  path=path)
         else:
             # For pytest < 6
-            new_collector = cls(parent=parent, name='example_collector')
+            new_collector = cls(parent=parent, name='example_collector',
+                                fspath=path)
         new_collector.example_dir = example_dir
         return new_collector
 
@@ -105,8 +107,9 @@ class Plugin:
     def __init__(self, example_dir):
         self.example_dir = example_dir
 
-    def pytest_collect_file(self, path, parent):
-        return ExampleCollector.from_parent(self.example_dir, parent=parent)
+    def pytest_collect_file(self, file_path, parent):
+        return ExampleCollector.from_parent(self.example_dir, file_path,
+                                            parent=parent)
 
 
 if __name__ == '__main__':
