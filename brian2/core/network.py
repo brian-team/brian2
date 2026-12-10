@@ -704,6 +704,10 @@ class Network(Nameable):
         clocks = {obj.clock for obj in all_objects}
         restored_objects = set()
         for obj in all_objects:
+            # A restored object has been used, even if the network never runs
+            # (see #1814). Not marked via _network, since add() rejects
+            # objects that have a network.
+            obj._restored = True
             if obj.name in state:
                 obj._restore_from_full_state(state[obj.name])
                 restored_objects.add(obj.name)
