@@ -1055,6 +1055,36 @@ def test_smooth_rates_population_monitor():
 
 
 @pytest.mark.codegen_independent
+def test_smooth_rate_window_longer_than_recording():
+    """smooth_rate preserves recorded length when window is wider than the recording."""
+    G = NeuronGroup(3, "rate : Hz", threshold="rand() < rate*dt")
+    G.rate = 50 * Hz
+    pop_mon = PopulationRateMonitor(G)
+    spike_mon = SpikeMonitor(G)
+    run(2 * ms)  # 20 steps at default dt=0.1 ms
+
+    # Width 5 ms -> gaussian window has 201 samples (> 20 recorded steps)
+    pop_smoothed = pop_mon.smooth_rate("gaussian", width=5 * ms)
+    spike_smoothed = spike_mon.smooth_rate("gaussian", width=5 * ms)
+    assert pop_smoothed.shape == pop_mon.rate.shape
+    assert spike_smoothed.shape == (len(G), len(pop_mon.t))
+
+    # Custom window wider than recording
+    custom_smoothed = pop_mon.smooth_rate(np.ones(25))
+    assert custom_smoothed.shape == pop_mon.rate.shape
+
+
+@pytest.mark.codegen_independent
+def test_smooth_rate_empty_recording():
+    """smooth_rate returns an empty Hz Quantity when no steps were recorded."""
+    G = NeuronGroup(2, "v : 1", threshold="v > 1")
+    pop_mon = PopulationRateMonitor(G)
+    smoothed = pop_mon.smooth_rate("flat", width=1 * ms)
+    assert smoothed.shape == (0,)
+    assert smoothed.dim == Hz.dim
+
+
+@pytest.mark.codegen_independent
 def test_subgroup_spike_monitor():
     """Test that binning works correctly with subgroups."""
     N = 10
