@@ -1215,6 +1215,42 @@ def test_numpy_functions_change_dimensions():
 
 
 @pytest.mark.codegen_independent
+def test_numpy_functions_multiply_reduce():
+    """
+    Check the dimensions of ``np.multiply.reduce`` (the product of n values
+    with dimensions d has dimensions d**n).
+    """
+    values = np.array([1, 2, 4]) * mV
+    assert_quantity(np.multiply.reduce(values), np.array(8e-9), volt**3)
+    matrix = np.arange(1, 7).reshape((2, 3)) * mV
+    raw = np.asarray(matrix)
+    assert_quantity(np.multiply.reduce(matrix), np.multiply.reduce(raw), volt**2)
+    assert_quantity(
+        np.multiply.reduce(matrix, axis=1), np.multiply.reduce(raw, axis=1), volt**3
+    )
+    assert_quantity(
+        np.multiply.reduce(matrix, axis=None),
+        np.multiply.reduce(raw, axis=None),
+        volt**6,
+    )
+    assert_quantity(
+        np.multiply.reduce(matrix, axis=1, where=[True, False, True]),
+        np.multiply.reduce(raw, axis=1, where=[True, False, True]),
+        volt**2,
+    )
+    # The empty product is a dimensionless 1
+    assert_quantity(np.multiply.reduce(np.array([]) * mV), np.array(1.0), 1)
+    # Dimensions would differ between result elements
+    with pytest.raises(TypeError):
+        np.multiply.reduce(
+            matrix, axis=1, where=[[True, True, True], [True, False, True]]
+        )
+    # Reductions over divisions are not supported for quantities
+    with pytest.raises(TypeError):
+        np.divide.reduce(values)
+
+
+@pytest.mark.codegen_independent
 def test_numpy_functions_matmul():
     """
     Check support for matmul and the ``@`` operator.
