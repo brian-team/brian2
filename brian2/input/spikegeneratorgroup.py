@@ -242,12 +242,13 @@ class SpikeGeneratorGroup(Group, CodeRunner, SpikeSource):
             timebins = np.asarray(
                 np.asarray(self._spike_time + shift) / dt, dtype=np.int32
             )
-            # time is already in sorted order, so it's enough to check if the condition
-            # that timebins[i]==timebins[i+1] and self._neuron_index[i]==self._neuron_index[i+1]
-            # is ever both true
-            if (
-                np.logical_and(np.diff(timebins) == 0, np.diff(self._neuron_index) == 0)
-            ).any():
+            # Spikes in the same time bin are not necessarily sorted by neuron
+            # index (their times can differ), so look for repeated
+            # (time bin, neuron index) pairs on a sorted combined key
+            keys = timebins.astype(np.int64) * self.N + np.asarray(
+                self._neuron_index, dtype=np.int64
+            )
+            if (np.diff(np.sort(keys)) == 0).any():
                 raise ValueError(
                     f"Using a dt of {self.dt!s}, some neurons of "
                     f"SpikeGeneratorGroup '{self.name}' spike more than "
