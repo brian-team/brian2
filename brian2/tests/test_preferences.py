@@ -1,9 +1,10 @@
+import re
 from io import StringIO
 
 import pytest
-from numpy import float32, float64
+from numpy import float32, float64, int32, int64
 
-from brian2 import amp, restore_initial_state, volt
+from brian2 import amp, brian_configuration, prefs, restore_initial_state, volt
 from brian2.core.preferences import (
     BrianGlobalPreferences,
     BrianGlobalPreferencesView,
@@ -248,6 +249,74 @@ def test_deferred_device_preferences_from_file():
     assert level == "WARNING"
     assert name == "brian2.core.preferences"
     assert "devices.some_other_device.test_pref" in message
+
+
+def _summary_line(summary, name):
+    # The line describing the preference `name` in a configuration summary
+    lines = [line for line in summary.splitlines() if re.search(rf"\b{name}\b", line)]
+    assert len(lines) == 1, f"expected one line for {name}, got {lines}"
+    return lines[0]
+
+
+@pytest.mark.codegen_independent
+def test_brian_configuration():
+    # The test suite runs with changed preferences (e.g. codegen.target or
+    # core.default_float_dtype), so only compare against the current values
+    name = "core.default_integer_dtype"
+    old_value = prefs[name]
+    try:
+        prefs[name] = int32
+        summary = brian_configuration()
+        for pref_name, value in prefs.items():
+            basename, endname = pref_name.rsplit(".", 1)
+            representor = prefs.pref_register[basename][0][endname].representor
+            assert representor(value) in _summary_line(summary, pref_name)
+        assert name not in brian_configuration(only_changed=True)
+
+        prefs[name] = int64
+        assert "int64" in _summary_line(brian_configuration(), name)
+        assert "int64" in _summary_line(brian_configuration(only_changed=True), name)
+    finally:
+        prefs[name] = old_value
+
+
+@pytest.mark.codegen_independent
+def test_preferences_get_summary():
+    gp = BrianGlobalPreferences()
+    gp.register_preferences(
+        "a",
+        "docs for a",
+        b=BrianPreference(5, "docs for b"),
+        c=BrianPreference(1 * volt, "docs for c"),
+    )
+    gp.register_preferences(
+        "a.d",
+        "docs for a.d",
+        e=BrianPreference(float64, "docs for e", representor=lambda x: x.__name__),
+    )
+    assert gp.get_summary() == (
+        "# a\na.b = 5\na.c = 1. * volt\n\n# a.d\na.d.e = float64\n"
+    )
+    assert gp.get_summary(only_changed=True) == ""
+
+    gp["a.c"] = 2 * volt
+    gp["a.d.e"] = float32
+    summary = gp.get_summary()
+    assert "a.c = 2. * volt  # default: 1. * volt" in summary
+    assert gp.get_summary(only_changed=True) == (
+        "# a\na.c = 2. * volt  # default: 1. * volt\n\n"
+        "# a.d\na.d.e = float32  # default: float64\n"
+    )
+    # The summary can be read back as a preference file
+    gp.reset_to_defaults()
+    gp.read_preference_file(StringIO(summary))
+    assert gp["a.c"] == 2 * volt
+    assert gp["a.d.e"] is float32
+
+    # Preferences that are set but not registered are listed separately
+    gp._set_preference("x.y", 3)
+    assert "# Set, but not registered" in gp.get_summary(only_changed=True)
+    assert "x.y = 3" in gp.get_summary(only_changed=True)
 
 
 @pytest.mark.codegen_independent

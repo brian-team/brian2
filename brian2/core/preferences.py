@@ -11,7 +11,13 @@ from io import StringIO
 from brian2.units.fundamentalunits import Quantity, have_same_dimensions
 from brian2.utils.stringtools import deindent, indent
 
-__all__ = ["PreferenceError", "BrianPreference", "prefs", "brian_prefs"]
+__all__ = [
+    "PreferenceError",
+    "BrianPreference",
+    "prefs",
+    "brian_prefs",
+    "brian_configuration",
+]
 
 
 def parse_preference_name(name):
@@ -425,6 +431,56 @@ class BrianGlobalPreferences(MutableMapping):
         doc="Get a Brian preference doc file format string for the current preferences",
     )
 
+    def get_summary(self, only_changed=False):
+        """
+        Generates a compact summary of the current preference values, one
+        ``name = value`` line per preference, grouped by category. Values that
+        differ from their default are followed by a ``# default: ...``
+        comment. The output uses the preference file format, i.e. it can be
+        written to a ``brian_preferences`` file to restore the configuration.
+
+        Parameters
+        ----------
+        only_changed : bool, optional
+            Whether to only list preferences that differ from their default
+            values. Defaults to ``False``.
+
+        Returns
+        -------
+        summary : str
+            The summary of the preferences. An empty string if
+            ``only_changed`` is ``True`` and all preferences have their
+            default values.
+        """
+        lines = []
+        for basename in sorted(self.pref_register, key=lambda b: b.split(".")):
+            prefdefs, _ = self.pref_register[basename]
+            category_lines = []
+            for name in sorted(prefdefs):
+                pref = prefdefs[name]
+                fullname = f"{basename}.{name}"
+                # Compare the representations, since values can be of types
+                # (e.g. arrays or Quantity) where == does not return a bool
+                value = pref.representor(self[fullname])
+                default = pref.representor(pref.default)
+                if value != default:
+                    category_lines.append(f"{fullname} = {value}  # default: {default}")
+                elif not only_changed:
+                    category_lines.append(f"{fullname} = {value}")
+            if category_lines:
+                lines.append(f"# {basename}")
+                lines.extend(category_lines)
+                lines.append("")
+        if self.prefs_unvalidated:
+            lines.append(
+                "# Set, but not registered (spelling mistake or missing import?)"
+            )
+            lines.extend(
+                f"{name} = {value!r}" for name, value in self.prefs_unvalidated.items()
+            )
+            lines.append("")
+        return "\n".join(lines)
+
     def read_preference_file(self, file):
         """
         Reads a Brian preferences file
@@ -757,3 +813,31 @@ class ErrorRaiser:
 
 
 brian_prefs = ErrorRaiser()
+
+
+def brian_configuration(only_changed=False):
+    """
+    Return a summary of Brian's current preference values.
+
+    Parameters
+    ----------
+    only_changed : bool, optional
+        Whether to only list preferences that differ from their default values.
+        Defaults to ``False``.
+
+    Returns
+    -------
+    summary : str
+        One ``name = value`` line per preference, grouped by category, see
+        `BrianGlobalPreferences.get_summary`.
+
+    Examples
+    --------
+    >>> from brian2 import brian_configuration, prefs
+    >>> prefs.codegen.target = "numpy"  # doctest: +SKIP
+    >>> print(brian_configuration(only_changed=True))  # doctest: +SKIP
+    # codegen
+    codegen.target = 'numpy'  # default: 'auto'
+    <BLANKLINE>
+    """
+    return prefs.get_summary(only_changed=only_changed)
