@@ -16,5 +16,6 @@ User's guide
    running
    multicompartmental
    computation
+   performance
    converting_from_integrated_form
    plotting_functions
