@@ -44,6 +44,7 @@ from brian2.units.fundamentalunits import Quantity, fail_for_dimension_mismatch
 from brian2.utils.filelock import FileLock
 from brian2.utils.filetools import copy_directory, ensure_directory, in_directory
 from brian2.utils.logger import get_logger, std_silent
+from brian2.utils.performance import log_slow_settings
 from brian2.utils.stringtools import word_substitute
 
 from .codeobject import CPPStandaloneCodeObject, openmp_pragma
@@ -1350,6 +1351,8 @@ class CPPStandaloneDevice(Device):
                     already_checked.add(owner.name)
             except ReferenceError:
                 pass
+
+        log_slow_settings(self, self.timers["run_binary"])
 
     def _prepare_variableview_run_arg(self, key, value):
         fail_for_dimension_mismatch(key.dim, value)  # TODO: Give name of variable
