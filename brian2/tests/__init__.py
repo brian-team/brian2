@@ -313,7 +313,11 @@ def run(
 
     # Switch off code optimization to get faster compilation times
     prefs["codegen.cpp.extra_compile_args_gcc"].extend(["-w", "-O0"])
-    prefs["codegen.cpp.extra_compile_args_msvc"].extend(["/Od"])
+    msvc_args = prefs["codegen.cpp.extra_compile_args_msvc"]
+    if "/Ox" in msvc_args:
+        msvc_args[msvc_args.index("/Ox")] = "/Od"
+    else:
+        msvc_args.append("/Od")
 
     # Switch off unused object warning
     prefs["logging.warn_for_unused_objects"] = False
