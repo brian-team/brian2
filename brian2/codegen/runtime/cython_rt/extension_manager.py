@@ -355,9 +355,20 @@ class CythonExtensionManager:
                 )
                 # suppresses the output on stdout
                 with std_silent():
-                    build_extension.extensions = Cython_Build.cythonize(
-                        [extension] + final_sources, **opts
-                    )
+                    try:
+                        build_extension.extensions = Cython_Build.cythonize(
+                            [extension] + final_sources, **opts
+                        )
+                    finally:
+                        # Cython's global _type_identifier_cache keys entries by
+                        # ModuleScope objects, retaining each compiled module's
+                        # AST/symbol graph across in-process cythonize() calls.
+                        pyrex_types = sys.modules.get("Cython.Compiler.PyrexTypes")
+                        type_id_cache = getattr(
+                            pyrex_types, "_type_identifier_cache", None
+                        )
+                        if isinstance(type_id_cache, dict):
+                            type_id_cache.clear()
 
                     build_extension.build_temp = os.path.dirname(pyx_file)
                     build_extension.build_lib = lib_dir
