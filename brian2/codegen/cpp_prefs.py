@@ -15,6 +15,7 @@ import socket
 import struct
 import subprocess
 import sys
+import sysconfig
 import tempfile
 
 import distutils
@@ -31,6 +32,26 @@ logger = get_logger(__name__)
 
 # default_buildopts stores default build options for Gcc compiler
 default_buildopts = []
+
+
+def _get_msvc_arch_flag(flags, architecture):
+    """
+    Return the best MSVC ``/arch:`` flag valid for the CPU flags and target
+    architecture (as returned by ``sysconfig.get_platform()``).
+    """
+    if architecture == "win32":
+        choices = ("avx2", "avx", "sse2", "sse")
+    elif architecture == "win-amd64":
+        # SSE2 is part of the x64 baseline; /arch:SSE and /arch:SSE2 are invalid
+        # for 64-bit targets.
+        choices = ("avx2", "avx")
+    else:
+        choices = ()
+    for flag in choices:
+        if flag in flags:
+            return f"/arch:{flag.upper()}"
+    return ""
+
 
 # Try to get architecture information to get the best compiler setting for
 # Windows
@@ -91,16 +112,7 @@ if platform.system() == "Windows":
             )
 
     if flags is not None:
-        # Note that this overwrites the arch_flag, i.e. only the best option
-        # will be used
-        if "sse" in flags:
-            msvc_arch_flag = "/arch:SSE"
-        if "sse2" in flags:
-            msvc_arch_flag = "/arch:SSE2"
-        if "avx" in flags:
-            msvc_arch_flag = "/arch:AVX"
-        if "avx2" in flags:
-            msvc_arch_flag = "/arch:AVX2"
+        msvc_arch_flag = _get_msvc_arch_flag(flags, sysconfig.get_platform())
 
 else:
     # Optimized default build options for a range a CPU architectures
@@ -176,7 +188,9 @@ prefs.register_preferences(
         """,
     ),
     extra_compile_args_msvc=BrianPreference(
-        default=["/Ox", "/w", msvc_arch_flag, "/MP"],
+        default=["/Ox", "/w"]
+        + ([msvc_arch_flag] if msvc_arch_flag else [])
+        + ["/MP"],
         docs="""
         Extra compile arguments to pass to MSVC compiler (the default
         ``/arch:`` flag is determined based on the processor architecture)

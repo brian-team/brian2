@@ -2,6 +2,7 @@ import json
 import os
 import platform
 import socket
+import sysconfig
 from collections import namedtuple
 
 import numpy as np
@@ -623,13 +624,33 @@ def test_msvc_flags():
 
     user_dir = os.path.join(os.path.expanduser("~"), ".brian")
     flag_file = os.path.join(user_dir, "cpu_flags.txt")
-    assert len(cpp_prefs.msvc_arch_flag)
     assert os.path.exists(flag_file)
     with open(flag_file, encoding="utf-8") as f:
         previously_stored_flags = json.load(f)
     hostname = socket.gethostname()
     assert hostname in previously_stored_flags
     assert len(previously_stored_flags[hostname])
+    assert cpp_prefs.msvc_arch_flag == cpp_prefs._get_msvc_arch_flag(
+        previously_stored_flags[hostname], sysconfig.get_platform()
+    )
+    assert "" not in prefs["codegen.cpp.extra_compile_args_msvc"]
+
+
+@pytest.mark.parametrize(
+    "flags, architecture, expected",
+    [
+        ([], "win-arm64", ""),
+        (["sse", "sse2"], "win32", "/arch:SSE2"),
+        (["sse2", "avx"], "win-amd64", "/arch:AVX"),
+        (["sse2"], "win-amd64", ""),
+        (["avx", "avx2"], "win32", "/arch:AVX2"),
+    ],
+)
+@pytest.mark.codegen_independent
+def test_msvc_arch_flag_selection(flags, architecture, expected):
+    from brian2.codegen.cpp_prefs import _get_msvc_arch_flag
+
+    assert _get_msvc_arch_flag(flags, architecture) == expected
 
 
 @pytest.mark.codegen_independent
