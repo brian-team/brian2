@@ -1138,8 +1138,9 @@ class Quantity(np.ndarray):
         if "out" in kwargs:
             # In contrast to numpy, we will not change a scalar value in-place,
             # i.e. a scalar Quantity will act like a Python float and not like
-            # a numpy scalar in that regard.
-            if self.ndim == 0:
+            # a numpy scalar in that regard. Note that we have to check the
+            # output argument here, ``self`` can be any of the arguments.
+            if np.ndim(kwargs["out"][0]) == 0:
                 del kwargs["out"]
             else:
                 # The output needs to be an array to avoid infinite recursion
