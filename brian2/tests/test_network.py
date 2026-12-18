@@ -1451,6 +1451,56 @@ def test_store_restore_to_file_differing_nets():
 
 
 @pytest.mark.codegen_independent
+def test_store_restore_run_regularly_clock_names(tmp_path):
+    # The clocks created by run_regularly/run_at must not depend on whether
+    # objects with the same names from an earlier network still exist (#1814)
+    def build():
+        G = NeuronGroup(1, "v : 1", name="G")
+        G.run_regularly("v += 1", dt=1 * ms)
+        return G, Network(G)
+
+    filename = str(tmp_path / "state")
+    G1, net1 = build()
+    net1.run(2 * ms)
+    net1.store(filename=filename)
+
+    # The objects of the first network are still alive
+    G2, net2 = build()
+    net2.restore(filename=filename)
+    assert_allclose(G2.v[:], G1.v[:])
+    assert net2.t == 2 * ms
+
+    # Same naming for run_at's clock (Network.store does not support EventClock)
+    runners = [
+        NeuronGroup(1, "v : 1", name="H").run_at("v += 1", times=[0] * ms)
+        for _ in range(2)
+    ]
+    assert [r.clock.name for r in runners] == ["H_run_at_eventclock"] * 2
+
+
+@pytest.mark.codegen_independent
+def test_restore_without_run_no_unused_object_warning(tmp_path):
+    # Objects in a network that is restored, but never run, are used (#1814)
+    _old_pref = prefs.logging.warn_for_unused_objects
+    prefs.logging.warn_for_unused_objects = True
+    try:
+        filename = str(tmp_path / "state")
+        G = NeuronGroup(1, "v : 1", name="G")
+        Network(G).store(filename=filename)
+        del G
+        with catch_logs() as logs:
+            G = NeuronGroup(1, "v : 1", name="G")
+            Network(G).restore(filename=filename)
+            del G
+            import gc
+
+            gc.collect()
+        assert len(logs) == 0, logs
+    finally:
+        prefs.logging.warn_for_unused_objects = _old_pref
+
+
+@pytest.mark.codegen_independent
 def test_store_restore_magic():
     source = NeuronGroup(
         10,
