@@ -30,7 +30,7 @@ jobs:
 
   testing:
     needs: [get_python_versions]
-    name: "Python ${{ matrix.python-version }} on ${{ matrix.os.image }} (standalone: ${{ matrix.standalone }}, 32bit: ${{ matrix.float_dtype_32 }})"
+    name: "Python ${{ matrix.python-version }} on ${{ matrix.os.image }} (standalone: ${{ matrix.standalone }}, 32bit: ${{ matrix.float_dtype_32 }}, ft: ${{ matrix.freethreaded }})"
     runs-on: ${{ matrix.os.image }}
     strategy:
       fail-fast: false
@@ -40,6 +40,7 @@ jobs:
              {image: macos-15-intel, triplet: x64-osx},
              {image: macos-latest, triplet: arm64-osx}]
         standalone: [false, true]
+        freethreaded: [false, true]
         float_dtype_32: [false, true]
         python-version: ["${{ needs.get_python_versions.outputs.max-python }}"]
 
@@ -70,7 +71,7 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           cache: 'pip'
-          python-version: ${{ matrix.python-version }}
+          python-version: ${{ matrix.freethreaded && format('{0}t', matrix.python-version) || matrix.python-version }}
           allow-prereleases: true
       - name: Install dependencies
         shell: bash
