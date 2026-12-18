@@ -27,6 +27,7 @@ from brian2.synapses.synapses import SummedVariableUpdater
 from brian2.units.allunits import msecond, second
 from brian2.units.fundamentalunits import Quantity, check_units
 from brian2.utils.logger import get_logger
+from brian2.utils.performance import log_slow_settings
 
 from .base import device_override
 
@@ -1303,6 +1304,7 @@ class Network(Nameable):
             f"(took {end_time - start_time:.2f}s)",
             "run",
         )
+        log_slow_settings(device, end_time - start_time)
         # Store profiling info (or erase old info to avoid confusion)
         if profile:
             self._profiling_info = [
