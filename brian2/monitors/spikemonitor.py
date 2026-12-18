@@ -38,6 +38,7 @@ class EventMonitor(RateMonitor):
     record : bool, optional
         Whether or not to record each event in `i` and `t` (the `count` will
         always be recorded). Defaults to ``True``.
+        `binned_rate` and `smooth_rate` require ``record=True``.
     when : str, optional
         When to record the events, by default records events in the same slot
         where the event is emitted. See :ref:`scheduling` for possible values.
@@ -423,6 +424,8 @@ class EventMonitor(RateMonitor):
         """
         if (bin_size / self.clock.dt) % 1 > 1e-6:
             raise ValueError("bin_size has to be a multiple of dt.")
+        if not self.record:
+            raise AttributeError("Calculating event rates requires record=True.")
 
         # Get the total duration and number of bins
         bin_timesteps = timestep(bin_size, self.clock.dt)
@@ -434,7 +437,7 @@ class EventMonitor(RateMonitor):
 
         # Now we initialize the binned values array (neurons × bins)
         binned_values = np.zeros((num_neurons, num_bins))
-        if self.record and len(self.t) > 0:
+        if len(self.t) > 0:
             # Get the event times and indices
             event_times = self.t[:]
 
@@ -490,6 +493,7 @@ class SpikeMonitor(EventMonitor):
     record : bool, optional
         Whether or not to record each spike in `i` and `t` (the `count` will
         always be recorded). Defaults to ``True``.
+        `binned_rate` and `smooth_rate` require ``record=True``.
     when : str, optional
         When to record the events, by default records events in the same slot
         where the event is emitted. See :ref:`scheduling` for possible values.
