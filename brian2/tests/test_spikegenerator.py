@@ -384,6 +384,13 @@ def test_spikegenerator_multiple_spikes_per_bin():
     print(exc.value.__cause__)
     assert exc_isinstance(exc, ValueError)
 
+    # Also when another neuron spikes in between
+    SG = SpikeGeneratorGroup(2, [0, 1, 0], [0.01, 0.02, 0.05] * ms, dt=0.1 * ms)
+    net = Network(SG)
+    with pytest.raises(BrianObjectException) as exc:
+        net.run(0 * ms)
+    assert exc_isinstance(exc, ValueError)
+
     # More complicated scenario where dt changes between runs
     defaultclock.dt = 0.1 * ms
     SG = SpikeGeneratorGroup(2, [0, 0], [0.05, 0.15] * ms)
