@@ -1563,6 +1563,23 @@ def test_inplace_on_scalars():
         assert_allclose(vector, (vector_copy + vector_copy) * 1.5 / 2)
 
 
+@pytest.mark.codegen_independent
+def test_out_argument_with_scalar_input():
+    # A scalar input must not stop an array output argument from being used
+    out = np.zeros(3) * mV
+    result = np.add(1 * mV, [1, 2, 4] * mV, out=out)
+    assert_equal(out, [2, 3, 5] * mV)
+    assert_equal(result, [2, 3, 5] * mV)
+
+    out = np.zeros(3) * mV
+    np.multiply(2 * mV, [1, 2, 4], out=out)
+    assert_equal(out, [2, 4, 8] * mV)
+
+    out = np.zeros(3) * mV
+    np.maximum(2 * mV, [1, 2, 4] * mV, out=out)
+    assert_equal(out, [2, 2, 4] * mV)
+
+
 def test_units_vs_quantities():
     # Unit objects should stay Unit objects under certain operations
     # (important e.g. in the unit definition of Equations, where only units but
