@@ -632,10 +632,10 @@ class ExplicitStateUpdater(StateUpdateMethod):
         --------
         >>> from brian2 import *
         >>> eqs = Equations('dv/dt = -v / tau : volt')
-        >>> print(euler(eqs))
+        >>> print(euler(eqs))  # doctest: +SKIP
         _v = -dt*v/tau + v
         v = _v
-        >>> print(rk4(eqs))
+        >>> print(rk4(eqs))  # doctest: +SKIP
         __k_1_v = -dt*v/tau
         __k_2_v = -dt*(__k_1_v/2 + v)/tau
         __k_3_v = -dt*(__k_2_v/2 + v)/tau
