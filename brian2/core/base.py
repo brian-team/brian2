@@ -187,6 +187,7 @@ class BrianObject(Nameable):
         if (
             prefs.logging.warn_for_unused_objects
             and getattr(self, "_network", "uninitialized") is None
+            and not getattr(self, "_restored", False)
             and getattr(self, "group", None) is None
             and not BrianLogger.exception_occured  # No need to add a warning if something went wrong
         ):
