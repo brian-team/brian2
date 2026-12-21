@@ -118,6 +118,24 @@ def test_spikegenerator_extreme_period():
     assert len(l) == 1 and l[0][1].endswith("spikegenerator_long_period")
 
 
+def test_spikegenerator_period_past_int32_timestep():
+    if prefs.codegen.target != "numpy":
+        pytest.skip("numpy-only test")
+
+    dt = 1 * ms
+    group = SpikeGeneratorGroup(2, [0, 0, 1], [0, 1, 1] * dt, period=3 * dt, dt=dt)
+    monitor = SpikeMonitor(group)
+    net = Network(group, monitor)
+    # Begin at a period boundary and cross the limit of the spike bins' dtype.
+    first_tick = 2**31 - 2
+    net.t_ = float(first_tick * dt)
+    net.run(6 * dt)
+
+    assert_array_equal(monitor.i[:], [0, 0, 1, 0, 0, 1])
+    ticks = first_tick + np.array([0, 1, 1, 3, 4, 4])
+    assert_array_equal(monitor.t_[:], ticks * float(dt))
+
+
 @pytest.mark.standalone_compatible
 def test_spikegenerator_period_rounding():
     # See discussion in PR #1042
