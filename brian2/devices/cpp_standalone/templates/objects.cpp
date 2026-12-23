@@ -14,6 +14,11 @@ set_variable_from_value(name, {{array_name}}, var_size, (char)atoi(s_value.c_str
 {% endif %}
 {%- endmacro %}
 
+{% macro is_single_value(var_dtype) -%}
+s_value[0] == '-' || (s_value[0] >= '0' && s_value[0] <= '9')
+{%- if c_data_type(var_dtype) in ('double', 'float') %} || s_value == "inf" || s_value == "nan"{% endif %}
+{%- endmacro %}
+
 #include "objects.h"
 #include "synapses_classes.h"
 #include "brianlib/clocks.h"
@@ -73,18 +78,21 @@ template<class T> void set_variable_from_file(std::string varname, T* var_pointe
     std::cout << "Setting '" << varname << "' from file '" << filename << "'" << std::endl;
     #endif
     f.open(filename, ios::in | ios::binary | ios::ate);
+    if (!f.is_open()) {
+        std::cerr << "Could not read '" << filename << "' to set '" << varname << "'." << std::endl;
+        exit(1);
+    }
     size = f.tellg();
     if (size != data_size) {
-        std::cerr << "Error reading '" << filename << "': file size " << size << " does not match expected size " << data_size << std::endl;
-        return;
+        std::cerr << "Error setting '" << varname << "' from '" << filename << "': file size " << size << " does not match expected size " << data_size << "." << std::endl;
+        exit(1);
     }
     f.seekg(0, ios::beg);
-    if (f.is_open())
-        f.read(reinterpret_cast<char *>(var_pointer), data_size);
-    else
-        std::cerr << "Could not read '" << filename << "'" << std::endl;
-    if (f.fail())
-        std::cerr << "Error reading '" << filename << "'" << std::endl;
+    f.read(reinterpret_cast<char *>(var_pointer), data_size);
+    if (f.fail()) {
+        std::cerr << "Error reading '" << filename << "' to set '" << varname << "'." << std::endl;
+        exit(1);
+    }
 }
 
 //////////////// set arrays by name ///////
@@ -102,7 +110,7 @@ void set_variable_by_name(std::string name, std::string s_value) {
     if (name == "{{var.owner.name}}.{{var.name}}") {
         var_size = {{var.size}};
         data_size = {{var.size}}*sizeof({{c_data_type(var.dtype)}});
-        if (s_value[0] == '-' || (s_value[0] >= '0' && s_value[0] <= '9')) {
+        if ({{ is_single_value(var.dtype) }}) {
             // set from single value
             {{ set_from_value(var.dtype, get_array_name(var)) }}
         } else {
@@ -119,7 +127,7 @@ void set_variable_by_name(std::string name, std::string s_value) {
     if (name == "{{var.owner.name}}.{{var.name}}") {
         var_size = {{get_array_name(var, access_data=False)}}.size();
         data_size = var_size*sizeof({{c_data_type(var.dtype)}});
-        if (s_value[0] == '-' || (s_value[0] >= '0' && s_value[0] <= '9')) {
+        if ({{ is_single_value(var.dtype) }}) {
             // set from single value
             {{ set_from_value(var.dtype, "&" + get_array_name(var, False) + "[0]") }}
         } else {
@@ -134,7 +142,7 @@ void set_variable_by_name(std::string name, std::string s_value) {
     if (name == "{{varname}}.values") {
         var_size = {{var.values.size}};
         data_size = var_size*sizeof({{c_data_type(var.values.dtype)}});
-        if (s_value[0] == '-' || (s_value[0] >= '0' && s_value[0] <= '9')) {
+        if ({{ is_single_value(var.values.dtype) }}) {
             // set from single value
             {{ set_from_value(var.values.dtype, varname + "_values") }}
 
