@@ -156,7 +156,7 @@ for units and return quantities when appropriate:
 
 ``log``, ``exp``, ``sin``, ``cos``, ``tan``, ``arcsin``, ``arccos``, ``arctan``, ``sinh``,
 ``cosh``, ``tanh``, ``arcsinh``, ``arccosh``, ``arctanh``, ``diagonal``, ``ravel``, ``trace``,
-``dot``, ``concatenate``
+``dot``, ``concatenate``, ``stack``, ``hstack``, ``vstack``, ``append``
 
 **numpy functions that work unchanged**
 

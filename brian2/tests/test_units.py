@@ -104,6 +104,51 @@ def test_concatenate_output(dtype):
     assert_equal(unitless_out, [1, 2, 3])
 
 
+@pytest.mark.codegen_independent
+@pytest.mark.parametrize("unit", [ms, mV, 1])
+def test_stacking_quantities(unit):
+    a = np.arange(6).reshape(2, 3)
+    b = a + 6
+    for func, args, kwargs in (
+        ("stack", ([a, b],), {}),
+        ("stack", ([a, b],), {"axis": -1}),
+        ("hstack", ([a, b],), {}),
+        ("hstack", ([a[0], b[0]],), {}),
+        ("vstack", ([a, b],), {}),
+        ("vstack", ([a[0], b[0]],), {}),
+    ):
+        with_units = [array * unit for array in args[0]]
+        result = getattr(brian2, func)(with_units, **kwargs)
+        assert have_same_dimensions(result, unit)
+        expected = getattr(np, func)(*args, **kwargs)
+        assert_equal(np.asarray(result / unit), expected)
+    for axis in (None, 0, 1):
+        result = brian2.append(a * unit, b * unit, axis=axis)
+        assert have_same_dimensions(result, unit)
+        assert_equal(np.asarray(result / unit), np.append(a, b, axis=axis))
+
+
+@pytest.mark.codegen_independent
+def test_stacking_mismatched_dimensions():
+    for func in (brian2.stack, brian2.hstack, brian2.vstack):
+        with pytest.raises(DimensionMismatchError):
+            func([[1] * ms, [2] * mV])
+        with pytest.raises(DimensionMismatchError):
+            func([[1] * ms, [2]])
+        result = func([[1] * ms, [0]])
+        assert have_same_dimensions(result, second)
+    with pytest.raises(DimensionMismatchError):
+        brian2.append([1] * ms, 2 * mV)
+    assert_equal(brian2.append([1, 2] * ms, 3 * ms), [1, 2, 3] * ms)
+    out = Quantity(np.zeros((2, 2)), dim=second.dim)
+    assert brian2.stack([[1, 2] * ms, [3, 4] * ms], out=out) is out
+    assert_allclose(out, [[1, 2], [3, 4]] * ms)
+    with pytest.raises(ValueError):
+        brian2.stack([])
+    with pytest.raises(ValueError):
+        brian2.stack([[1, 2] * ms, [3] * ms])
+
+
 def assert_quantity(q, values, unit):
     assert isinstance(q, Quantity) or (
         have_same_dimensions(unit, 1)
