@@ -48,6 +48,10 @@ __all__ = [
     "ptp",
     "concat",
     "concatenate",
+    "stack",
+    "hstack",
+    "vstack",
+    "append",
 ]
 
 
@@ -107,6 +111,63 @@ def concatenate(arrays, axis=0, out=None, **kwargs):
 
 # Alias as introduced by numpy 2.0
 concat = concatenate
+
+
+def stack(arrays, axis=0, out=None, *, dtype=None, casting="same_kind"):
+    """
+    Join arrays along a new axis, preserving their common dimensions.
+
+    Arguments are the same as for `numpy.stack`. Dimensions are checked in the
+    same way as for `concatenate`.
+    """
+    arrays = [np.asanyarray(array) for array in arrays]
+    if not arrays:
+        raise ValueError("need at least one array to stack")
+    if len({array.shape for array in arrays}) != 1:
+        raise ValueError("all input arrays must have the same shape")
+    if axis < 0:
+        axis += arrays[0].ndim + 1
+    expanded = [np.expand_dims(array, axis) for array in arrays]
+    return concatenate(expanded, axis=axis, out=out, dtype=dtype, casting=casting)
+
+
+def hstack(tup, *, dtype=None, casting="same_kind"):
+    """
+    Stack arrays horizontally, preserving their common dimensions.
+
+    Arguments are the same as for `numpy.hstack`. Dimensions are checked in the
+    same way as for `concatenate`.
+    """
+    arrays = [np.atleast_1d(array) for array in tup]
+    axis = 0 if arrays and arrays[0].ndim == 1 else 1
+    return concatenate(arrays, axis=axis, dtype=dtype, casting=casting)
+
+
+def vstack(tup, *, dtype=None, casting="same_kind"):
+    """
+    Stack arrays vertically, preserving their common dimensions.
+
+    Arguments are the same as for `numpy.vstack`. Dimensions are checked in the
+    same way as for `concatenate`.
+    """
+    arrays = [np.atleast_2d(array) for array in tup]
+    return concatenate(arrays, axis=0, dtype=dtype, casting=casting)
+
+
+def append(arr, values, axis=None):
+    """
+    Append values to the end of an array, preserving their common dimensions.
+
+    Arguments are the same as for `numpy.append`. Dimensions are checked in the
+    same way as for `concatenate`.
+    """
+    arr = np.asanyarray(arr)
+    if axis is None:
+        if arr.ndim != 1:
+            arr = arr.ravel()
+        values = np.asanyarray(values).ravel()
+        axis = arr.ndim - 1
+    return concatenate((arr, values), axis=axis)
 
 
 def where(condition, *args, **kwds):  # pylint: disable=C0111
