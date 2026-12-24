@@ -1261,10 +1261,9 @@ def test_copy_section_section():
 @pytest.mark.codegen_independent
 def test_copy_section_cylinder():
     # no coordinates
-    sec = Section(
-        diameter=[10, 5, 4, 3, 2, 1] * um, n=5, length=np.ones(5) * 20 * um, type="dend"
-    )
+    sec = Cylinder(diameter=10 * um, n=5, length=100 * um, type="dend")
     sec_copy = sec.copy_section()
+    assert isinstance(sec_copy, Cylinder)
     assert_allclose(sec_copy.end_diameter, sec.end_diameter)
     assert_allclose(sec_copy.length, sec.length)
     assert sec_copy.n == sec.n
@@ -1274,13 +1273,9 @@ def test_copy_section_cylinder():
     assert sec_copy.type == "dend"
 
     # with coordinates
-    sec = Section(
-        diameter=[10, 5, 4, 3, 2, 1] * um,
-        n=5,
-        x=[0, 1, 2, 3, 4, 5] * um,
-        y=[0, -1, -2, -3, -4, -5] * um,
-    )
+    sec = Cylinder(diameter=10 * um, n=5, x=[0, 5] * um, y=[0, -5] * um)
     sec_copy = sec.copy_section()
+    assert isinstance(sec_copy, Cylinder)
     assert_allclose(sec_copy.end_diameter, sec.end_diameter)
     assert_allclose(sec_copy.length, sec.length)
     assert sec_copy.n == sec.n
@@ -1455,6 +1450,22 @@ def test_generate_coordinates_no_overwrite():
         assert_allclose(new.x, old.x)
         assert_allclose(new.y, old.y)
         assert_allclose(new.z, old.z)
+
+
+@pytest.mark.codegen_independent
+def test_generate_coordinates_no_overwrite_cylinder():
+    # Cylinders that already have coordinates are kept as they are
+    morph = Cylinder(n=5, diameter=5 * um, x=[0, 50] * um)
+    morph.child = Cylinder(n=2, diameter=2.5 * um, length=20 * um)
+
+    morph_with_coords = morph.generate_coordinates()
+
+    assert isinstance(morph_with_coords, Cylinder)
+    assert_allclose(morph_with_coords.x, morph.x)
+    assert_allclose(morph_with_coords.y, morph.y)
+    assert_allclose(morph_with_coords.z, morph.z)
+    assert_allclose(morph_with_coords.child.length, morph.child.length)
+    _check_length_coord_consistency(morph_with_coords)
 
 
 @pytest.mark.codegen_independent
