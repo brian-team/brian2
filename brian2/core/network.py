@@ -307,11 +307,11 @@ def _check_multiple_summed_updaters(objects):
     objects : list of `BrianObject`
         The list of objects in the network.
     """
-    summed_targets = {}
+    summed_targets = defaultdict(list)
     for obj in objects:
         if isinstance(obj, SummedVariableUpdater):
-            if obj.target_var in summed_targets:
-                other_target = summed_targets[obj.target_var]
+            # Compare with all previous targets, not only with the last one
+            for other_target in summed_targets[obj.target_var]:
                 if obj.target == other_target:
                     # We raise an error, even though this could be ok in
                     # principle (e.g. two Synapses could target different
@@ -335,7 +335,7 @@ def _check_multiple_summed_updaters(objects):
                         "Use separate variables in the target groups instead."
                     )
                     raise NotImplementedError(msg)
-            summed_targets[obj.target_var] = obj.target
+            summed_targets[obj.target_var].append(obj.target)
 
 
 def _get_all_objects(objs):

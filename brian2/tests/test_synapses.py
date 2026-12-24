@@ -1787,6 +1787,36 @@ def test_summed_variables_overlapping_subgroups():
 
 
 @pytest.mark.codegen_independent
+@pytest.mark.parametrize(
+    "bounds",
+    [
+        [(0, 6), (6, 10), (0, 6)],
+        [(0, 6), (6, 10), (4, 6)],
+        [(0, 4), (4, 7), (7, 10), (3, 4)],
+    ],
+)
+def test_summed_variables_overlap_with_earlier_subgroup(bounds):
+    # See github issue #766
+    # The last subgroup does not overlap with the one directly before it.
+    # Objects are checked in the order of their names.
+    source = NeuronGroup(1, "")
+    target = NeuronGroup(10, "v : 1")
+    synapses = []
+    for idx, (start, stop) in enumerate(bounds):
+        syn = Synapses(
+            source,
+            target[start:stop],
+            "v_post = 1 : 1 (summed)",
+            name=f"synapses_{idx}",
+        )
+        syn.connect()
+        synapses.append(syn)
+    net = Network(source, target, synapses)
+    with pytest.raises(NotImplementedError):
+        net.run(0 * ms)
+
+
+@pytest.mark.codegen_independent
 def test_summed_variables_linked_variables():
     source = NeuronGroup(1, "")
     target1 = NeuronGroup(10, "v : 1")
