@@ -829,6 +829,50 @@ def test_change_parameter_without_recompile_errors():
 
 @pytest.mark.cpp_standalone
 @pytest.mark.standalone_only
+def test_change_parameter_without_recompile_inf_nan():
+    set_device("cpp_standalone", directory=None, with_output=False)
+    G = NeuronGroup(10, "v:volt", name="neurons")
+    G.v = 7 * volt
+
+    run(0 * ms)
+
+    for value in [np.inf, -np.inf, np.nan]:
+        device.run(run_args={G.v: value * volt})
+        assert_equal(G.v[:], np.full(10, value) * volt)
+
+    reset_device()
+
+
+@pytest.mark.cpp_standalone
+@pytest.mark.standalone_only
+def test_change_parameter_without_recompile_invalid_values():
+    set_device("cpp_standalone", directory=None, with_output=False)
+    G = NeuronGroup(10, "n:integer", name="neurons")
+    S = Synapses(G, G, "w:1", name="synapses")
+    S.connect(j="i")
+    S.w = 7
+
+    run(0 * ms)
+
+    # wrong number of values
+    for size in [9, 11]:
+        with pytest.raises(RuntimeError):
+            device.run(run_args={S.w: np.arange(size)})
+    with pytest.raises(RuntimeError):
+        device.run(run_args=["synapses.w=missing_file.dat"])
+    # no infinity for integers
+    with pytest.raises(RuntimeError):
+        device.run(run_args=["neurons.n=inf"])
+
+    # still usable after a failed run
+    device.run(run_args={S.w: np.arange(10)})
+    assert_equal(S.w[:], np.arange(10))
+
+    reset_device()
+
+
+@pytest.mark.cpp_standalone
+@pytest.mark.standalone_only
 def test_change_parameter_without_recompile_dict_syntax():
     set_device("cpp_standalone", directory=None, with_output=False)
     on_off = TimedArray([True, False, True], dt=defaultclock.dt, name="on_off")
@@ -1092,6 +1136,8 @@ if __name__ == "__main__":
         test_multiple_standalone_runs,
         test_change_parameter_without_recompile,
         test_change_parameter_without_recompile_errors,
+        test_change_parameter_without_recompile_inf_nan,
+        test_change_parameter_without_recompile_invalid_values,
         test_change_parameter_without_recompile_dict_syntax,
         test_change_parameter_without_recompile_dependencies,
         test_change_synapse_parameter_without_recompile_dict_syntax,
