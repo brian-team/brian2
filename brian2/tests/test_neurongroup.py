@@ -1975,6 +1975,49 @@ def test_set_states_pandas():
     assert_allclose(G.x, np.arange(2, 12))
 
 
+@pytest.mark.codegen_independent
+def test_set_states_pandas_mixed_dtypes():
+    pytest.importorskip("pandas")
+
+    # Exported states can be imported again if the variables have different types
+    G = NeuronGroup(
+        3,
+        """v : volt
+           k : integer
+           b : boolean
+           s : volt (shared)
+           n : integer (shared)
+           x : 1 (linked)""",
+    )
+    single = NeuronGroup(1, "x : 1")
+    G.x = linked_var(single, "x")
+    G.v = "i*volt"
+    G.k = "i + 1"
+    G.b = "i > 0"
+    G.s = 2 * volt
+    G.n = 5
+    single.x = 7
+    df = G.get_states(units=False, format="pandas", read_only_variables=False)
+    G.v = 0 * volt
+    G.k = 0
+    G.b = False
+    G.s = 0 * volt
+    G.n = 0
+    single.x = 0
+    G.set_states(df, units=False, format="pandas")
+    assert_allclose(G.v[:], [0, 1, 2] * volt)
+    assert_equal(G.k[:], [1, 2, 3])
+    assert_equal(G.b[:], [False, True, True])
+    assert_allclose(G.s[:], 2 * volt)
+    assert_equal(G.n[:], 5)
+    assert_equal(single.x[:], [7])
+
+    # A variable with a single value cannot take several values
+    df["n"] = [1, 2, 3]
+    with pytest.raises(ValueError, match="'n' has a single value"):
+        G.set_states(df[["n"]], units=False, format="pandas")
+
+
 def test_random_vector_values():
     # Make sure that the new "loop-invariant optimisation" does not pull out
     # the random number generation and therefore makes all neurons receiving
@@ -2456,6 +2499,7 @@ if __name__ == "__main__":
     test_set_states()
     test_get_states_pandas()
     test_set_states_pandas()
+    test_set_states_pandas_mixed_dtypes()
     test_random_vector_values()
     test_random_values_random_seed()
     test_random_values_fixed_seed()

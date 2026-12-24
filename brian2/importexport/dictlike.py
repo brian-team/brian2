@@ -70,10 +70,19 @@ class PandasImportExport(ImportExport):
             raise NotImplementedError(
                 "Units not supported when importing from pandas data frame"
             )
-        colnames = data.columns
-        array_data = data.values
-        for e, colname in enumerate(colnames):
+        for colname in data.columns:
             if group.variables[colname].read_only:
                 raise TypeError(f"Variable '{colname}' is read-only.")
+            # Convert each column on its own to keep its data type
+            values = data[colname].to_numpy()
+            if group.variables.indices[colname] == "0":
+                # Shared variables, and variables linked to a single neuron: the
+                # export repeats their value in each row
+                if data[colname].nunique(dropna=False) != 1:
+                    raise ValueError(
+                        f"Variable '{colname}' has a single value, its column has "
+                        "to contain the same value in each row."
+                    )
+                values = values[0]
             state = group.state(colname, use_units=units, level=level + 1)
-            state[:] = np.squeeze(array_data[:, e])
+            state[:] = values
