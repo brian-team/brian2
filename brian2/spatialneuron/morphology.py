@@ -2307,15 +2307,15 @@ class Cylinder(Section):
     def copy_section(self):
         if self.x is None:
             return Cylinder(
-                self.diameter[0], n=self.n, length=self.length, type=self.type
+                self.diameter[0], n=self.n, length=np.sum(self.length), type=self.type
             )
         else:
             return Cylinder(
                 self.diameter[0],
                 n=self.n,
-                x=self._x[[0, -1]],
-                y=self._y[[0, -1]],
-                z=self._z[[0, -1]],
+                x=self._x[[0, -1]] * meter,
+                y=self._y[[0, -1]] * meter,
+                z=self._z[[0, -1]] * meter,
                 type=self.type,
             )
 
