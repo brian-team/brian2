@@ -1114,7 +1114,7 @@ def test_rate_monitor_errors():
 @pytest.mark.parametrize("window", ["gaussian", "flat"])
 @pytest.mark.parametrize("width", [0 * ms, -1 * ms, -5 * ms])
 def test_smooth_rate_non_positive_width(monitor_cls, window, width):
-    """Test that non-positive widths are rejected for predefined windows."""
+    """Check that zero and negative widths raise ValueError."""
     G = SpikeGeneratorGroup(1, [0], [1] * ms)
     mon = monitor_cls(G)
     run(10 * ms)
@@ -1127,7 +1127,7 @@ def test_smooth_rate_non_positive_width(monitor_cls, window, width):
 @pytest.mark.parametrize("monitor_cls", [PopulationRateMonitor, SpikeMonitor])
 @pytest.mark.parametrize("width", [0 * ms, -1 * ms])
 def test_smooth_rate_unknown_window_non_positive_width(monitor_cls, width):
-    """Test that unknown window names preserve NotImplementedError for non-positive widths."""
+    """Check that unknown windows still raise NotImplementedError."""
     G = SpikeGeneratorGroup(1, [0], [1] * ms)
     mon = monitor_cls(G)
     run(10 * ms)
