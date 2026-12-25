@@ -89,6 +89,7 @@ class RateMonitor(CodeRunner, Group, ABC):
             normalized to a sum of 1.
         width : `Quantity`, optional
             The width of the ``window`` in seconds (for a predefined window).
+            Must be positive.
 
         Returns
         -------
@@ -111,6 +112,8 @@ class RateMonitor(CodeRunner, Group, ABC):
             raise TypeError("Can only specify a width for a predefined window")
 
         if isinstance(window, str):
+            if window in ("gaussian", "flat") and width <= 0 * second:
+                raise ValueError("The smoothing width must be positive.")
             if window == "gaussian":
                 # basically Gaussian theoretically spans infinite time, but practically it falls off quickly,
                 # So we choose a window of +- 2*(Standard deviations), i.e 95% of gaussian curve

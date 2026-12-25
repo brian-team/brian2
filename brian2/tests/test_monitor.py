@@ -1110,6 +1110,35 @@ def test_rate_monitor_errors():
 
 
 @pytest.mark.codegen_independent
+@pytest.mark.parametrize("monitor_cls", [PopulationRateMonitor, SpikeMonitor])
+@pytest.mark.parametrize("window", ["gaussian", "flat"])
+@pytest.mark.parametrize("width", [0 * ms, -1 * ms, -5 * ms])
+def test_smooth_rate_non_positive_width(monitor_cls, window, width):
+    """Check that zero and negative widths raise ValueError."""
+    G = SpikeGeneratorGroup(1, [0], [1] * ms)
+    mon = monitor_cls(G)
+    run(10 * ms)
+
+    with pytest.raises(ValueError, match="The smoothing width must be positive."):
+        mon.smooth_rate(window=window, width=width)
+
+
+@pytest.mark.codegen_independent
+@pytest.mark.parametrize("monitor_cls", [PopulationRateMonitor, SpikeMonitor])
+@pytest.mark.parametrize("width", [0 * ms, -1 * ms])
+def test_smooth_rate_unknown_window_non_positive_width(monitor_cls, width):
+    """Check that unknown windows still raise NotImplementedError."""
+    G = SpikeGeneratorGroup(1, [0], [1] * ms)
+    mon = monitor_cls(G)
+    run(10 * ms)
+
+    with pytest.raises(
+        NotImplementedError, match='Unknown pre-defined window "unknown"'
+    ):
+        mon.smooth_rate(window="unknown", width=width)
+
+
+@pytest.mark.codegen_independent
 def test_monitor_str_repr():
     # Basic test that string representations are not empty
     G = NeuronGroup(2, "dv/dt = -v/(10*ms) : 1", threshold="v>1", reset="v=0")
