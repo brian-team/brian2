@@ -2392,6 +2392,17 @@ def test_semantics_mod():
     assert_allclose(G.y[:], float_values % 98)
 
 
+@pytest.mark.codegen_independent
+def test_unicode_identifier():
+    """Model equations may reference unicode identifiers from the namespace."""
+    τ = 10 * ms
+    G = NeuronGroup(1, "dv/dt = -v/τ : 1", method="exact")
+    G.v = 1
+    net = Network(G)
+    net.run(100 * ms)
+    assert_allclose(G.v[:], [np.exp(-10)])
+
+
 if __name__ == "__main__":
     test_set_states()
     test_creation()

@@ -601,6 +601,13 @@ def test_sympy_infinity():
     assert sympy_to_str(str_to_sympy("-inf")) == "-inf"
 
 
+@pytest.mark.codegen_independent
+def test_get_identifiers_unicode():
+    """Unicode identifiers such as Greek letters are valid Python names."""
+    assert get_identifiers("τ + 2*alpha_2") == {"τ", "alpha_2"}
+    assert get_identifiers("τ_1 + 2", include_numbers=True) == {"τ_1", "2"}
+
+
 if __name__ == "__main__":
     test_parse_expressions_python()
     test_parse_expressions_numpy()
