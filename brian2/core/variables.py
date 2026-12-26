@@ -837,10 +837,16 @@ def _values_must_be_copied(variable):
     grows (e.g. during a run or a further ``connect`` call) and freed when its
     owner is deleted, so a view could later refer to invalid memory.
 
-    Values of other array variables are returned as a view for performance
-    reasons, for all other indices a copy is returned in any case.
+    Read-only array variables (e.g., the neuron indices ``i``) also need to be
+    copied: returning a view would allow modifying their values without going
+    through Brian's safeguards.
+
+    Values of other writable array variables are returned as a view for
+    performance reasons, for all other indices a copy is returned in any case.
     """
-    return isinstance(variable, DynamicArrayVariable)
+    return isinstance(variable, DynamicArrayVariable) or (
+        isinstance(variable, ArrayVariable) and variable.read_only
+    )
 
 
 class VariableView:
