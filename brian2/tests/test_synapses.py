@@ -770,6 +770,39 @@ def test_state_variable_indexing():
         S.w.__getitem__(1.5)
 
 
+def test_state_variable_indexing_repeated_negative_third_index():
+    # See github issue #1904
+    G = NeuronGroup(3, "v : 1")
+    S = Synapses(G, G, "w : 1", multisynaptic_index="k")
+    S.connect(i=[0, 0, 1], j=[1, 2, 2])
+    S.w = [10, 20, 30]
+    assert_equal(S.w[[0, 0], 0], [])
+    assert_equal(S.w[0, [2, 2]], [20])
+    assert_equal(S.w[[0, 0], :], [10, 20])
+    S.w[0, [2, 2]] = 99
+    assert_equal(S.w[:], [10, 99, 30])
+
+    # Negative indices count from the end for neuron groups as for subgroups
+    G = NeuronGroup(5, "v : 1")
+    S = Synapses(G, G, "w : 1")
+    S.connect(i=[0, 4, 4], j=[1, 2, 4])
+    S.w = [1, 2, 3]
+    assert_equal(S.w[-1, :], [2, 3])
+    G6 = NeuronGroup(6, "v : 1")
+    S6 = Synapses(G6[1:], G6[1:], "w : 1")
+    S6.connect(i=[0, 4, 4], j=[1, 2, 4])
+    S6.w = [1, 2, 3]
+    assert_equal(S6.w[-1, :], [2, 3])
+
+    # Third index applies to the matching synapses, not to all synapses
+    G = NeuronGroup(3, "v : 1")
+    S = Synapses(G, G, "w : 1", multisynaptic_index="k")
+    S.connect(i=[0, 1, 2], j=[1, 2, 0], n=2)
+    S.w = "i*100 + j*10 + k"
+    assert_equal(S.w[1, :, 1], [121])
+    assert_equal(S.w[2, 0, 0], [200])
+
+
 @pytest.mark.codegen_independent
 def test_state_variable_boolean_indexing():
     # See github issue #1844

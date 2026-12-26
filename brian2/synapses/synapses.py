@@ -607,11 +607,10 @@ def find_synapses(index, synaptic_neuron):
         found = test(synaptic_neuron)
         synapses = np.flatnonzero(found)
     else:
-        synapses = []
-        for neuron in index:
-            targets = np.flatnonzero(synaptic_neuron == neuron)
-            synapses.extend(targets)
-        synapses = np.array(synapses, dtype=np.int32)
+        # Use a mask instead of looping over the requested neurons, so that
+        # repeated indices do not duplicate synapses and the cost is
+        # O(n_neurons + n_synapses) instead of O(n_neurons * n_synapses)
+        synapses = np.flatnonzero(np.isin(synaptic_neuron, index))
 
     return synapses
 
@@ -708,6 +707,17 @@ class SynapticIndexing:
                     i_indices = i_indices._indices()
                 else:
                     i_indices = self.source._indices(i_indices)
+                i_indices = np.asarray(i_indices)
+                if np.any(i_indices < 0):
+                    # Negative indices count from the end, as for subgroups
+                    i_indices = np.where(
+                        i_indices < 0, i_indices + len(self.source), i_indices
+                    )
+                    if np.any(i_indices < 0):
+                        raise IndexError(
+                            f"Index {i_indices} is out of range for group "
+                            f"'{self.source.name}'"
+                        )
                 pre_synapses = find_synapses(i_indices, self.synaptic_pre.get_value())
             except IndexError:
                 pre_synapses = np.array([], dtype=np.int32)
@@ -716,6 +726,16 @@ class SynapticIndexing:
                     j_indices = j_indices._indices()
                 else:
                     j_indices = self.target._indices(j_indices)
+                j_indices = np.asarray(j_indices)
+                if np.any(j_indices < 0):
+                    j_indices = np.where(
+                        j_indices < 0, j_indices + len(self.target), j_indices
+                    )
+                    if np.any(j_indices < 0):
+                        raise IndexError(
+                            f"Index {j_indices} is out of range for group "
+                            f"'{self.target.name}'"
+                        )
                 post_synapses = find_synapses(j_indices, self.synaptic_post.get_value())
             except IndexError:
                 post_synapses = np.array([], dtype=np.int32)
@@ -743,11 +763,9 @@ class SynapticIndexing:
 
                 # We want to access the raw arrays here, not go through the Variable
                 synapse_numbers = self.synapse_number.get_value()[matching_synapses]
-                final_indices = np.intersect1d(
-                    matching_synapses,
-                    np.flatnonzero(test_k(synapse_numbers)),
-                    assume_unique=True,
-                )
+                final_indices = matching_synapses[
+                    np.flatnonzero(test_k(synapse_numbers))
+                ]
         else:
             raise IndexError(f"Unsupported index type {type(index)}")
 
