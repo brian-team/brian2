@@ -2392,6 +2392,15 @@ def test_semantics_mod():
     assert_allclose(G.y[:], float_values % 98)
 
 
+@pytest.mark.codegen_independent
+def test_read_only_variables_return_copies():
+    group = NeuronGroup(10, "v : 1")
+    indices = group.i[:]
+    assert not np.shares_memory(np.asarray(indices), group.variables["i"].get_value())
+    indices[:] = 0
+    assert_equal(group.i[:], np.arange(10))
+
+
 if __name__ == "__main__":
     test_set_states()
     test_creation()
