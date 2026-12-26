@@ -72,6 +72,30 @@ def format_directive(module, destdir, package=None, basename="brian2"):
             else:
                 variables.append((member, member_obj))
 
+    # On case-insensitive file systems (e.g. Windows), member names that
+    # differ only in case (such as the ``Device`` class and the ``device``
+    # object) would overwrite each other's generated file.  Keep the first
+    # occurrence (classes are handled before functions and objects).
+    seen_names = {}
+
+    def unique_members(members):
+        kept = []
+        for member, member_obj in members:
+            key = member.lower()
+            if key in seen_names:
+                print(
+                    f"Skipping member {member!r}: its name differs only in case "
+                    f"from {seen_names[key]!r}"
+                )
+                continue
+            seen_names[key] = member
+            kept.append((member, member_obj))
+        return kept
+
+    classes = unique_members(classes)
+    functions = unique_members(functions)
+    variables = unique_members(variables)
+
     if classes:
         directive += "**Classes**\n\n"
         for member, member_obj in classes:
