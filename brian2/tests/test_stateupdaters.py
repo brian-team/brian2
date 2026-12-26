@@ -986,3 +986,34 @@ if __name__ == "__main__":
     # test_pure_noise_deterministic()
     test_check_for_invalid_values_linear_integrator()
     print("Tests took", time.time() - start)
+
+
+def test_resolved_stateupdater_method():
+    # See github issue #1874: the selected integration method should be
+    # recoverable from the StateUpdater
+    G = NeuronGroup(
+        5,
+        "dv/dt = (I - v)/tau : 1\nI : 1\ntau : second",
+        threshold="v > 1",
+        reset="v = 0",
+    )
+    G.I = 1
+    G.tau = 10 * ms
+    G_nonlinear = NeuronGroup(
+        5, "dv/dt = -v**2/(10*ms) : 1", threshold="v > 1", reset="v = 0"
+    )
+    G_heun = NeuronGroup(
+        5,
+        "dv/dt = (1 - v)/tau : 1\ntau : second",
+        method="heun",
+    )
+    G_heun.tau = 10 * ms
+    S = Synapses(G, G, "dw/dt = -w/(10*ms) : 1")
+    S.connect()
+    net = Network(G, G_nonlinear, G_heun, S)
+    net.run(1 * ms)
+    assert G.state_updater.method_choice == ("exact", "euler", "heun")
+    assert G.state_updater.method_resolved == "exact"
+    assert G_nonlinear.state_updater.method_resolved == "euler"
+    assert G_heun.state_updater.method_resolved == "heun"
+    assert S.state_updater.method_resolved == "exact"

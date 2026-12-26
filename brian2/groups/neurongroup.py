@@ -187,6 +187,7 @@ class StateUpdater(CodeRunner):
 
     def __init__(self, group, method, method_options=None):
         self.method_choice = method
+        self.method_resolved = None
         self.method_options = method_options
         CodeRunner.__init__(
             self,
@@ -278,13 +279,15 @@ class StateUpdater(CodeRunner):
             user_identifiers=set(),
         )
         if len(self.group.equations.diff_eq_names) > 0:
-            stateupdate_output = StateUpdateMethod.apply_stateupdater(
+            stateupdate_output, resolved_method = StateUpdateMethod.apply_stateupdater(
                 self.group.equations,
                 variables,
                 self.method_choice,
                 method_options=self.method_options,
                 group_name=self.group.name,
+                return_method=True,
             )
+            self.method_resolved = resolved_method
             if isinstance(stateupdate_output, str):
                 self.abstract_code += stateupdate_output
             else:
