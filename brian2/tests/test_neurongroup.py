@@ -2357,6 +2357,35 @@ def test_semantics_floating_point_division():
 
 
 @pytest.mark.standalone_compatible
+def test_semantics_division_variable_precision():
+    # See github issue #1984: division by a variable must not round
+    # integer operands to single precision
+    G = NeuronGroup(
+        3,
+        """
+        a : integer
+        b : integer
+        c : 1
+        q_ii : 1
+        q_id : 1
+        """,
+    )
+    G.a = "16777217 + i"
+    G.b = 1
+    G.c = "16777217.0 + i"
+    G.run_regularly(
+        """
+        q_ii = a / b
+        q_id = a / c
+        """,
+        when="start",
+    )
+    run(defaultclock.dt)
+    np.testing.assert_array_equal(G.q_ii[:], np.asarray(G.a[:]) / np.asarray(G.b[:]))
+    np.testing.assert_array_equal(G.q_id[:], np.asarray(G.a[:]) / np.asarray(G.c[:]))
+
+
+@pytest.mark.standalone_compatible
 def test_semantics_mod():
     # See github issues #815 and #661
     G = NeuronGroup(
