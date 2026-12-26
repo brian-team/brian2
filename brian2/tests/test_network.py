@@ -1910,6 +1910,21 @@ def test_profile():
 
 
 @pytest.mark.standalone_compatible
+def test_profile_synaptic_pathway():
+    G = NeuronGroup(1, "v : 1", threshold="False")
+    S = Synapses(G, G, on_pre="v += 1")
+    S.connect()
+    net = Network(G, S)
+    net.run(defaultclock.dt, profile=True)
+    names = [name for name, _ in net.profiling_info]
+    assert "synapses_pre_push_spikes" in names
+    assert any(
+        name.startswith("synapses_pre") and name != "synapses_pre_push_spikes"
+        for name in names
+    )
+
+
+@pytest.mark.standalone_compatible
 def test_profile_off():
     G = NeuronGroup(
         10,

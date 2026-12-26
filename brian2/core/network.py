@@ -1200,9 +1200,15 @@ class Network(Nameable):
 
                 def update():
                     for obj in active_objects:
-                        obj_start = time.time()
-                        obj.run()
-                        profiling_info[obj.name] += time.time() - obj_start
+                        if len(obj.code_objects) > 1:
+                            for codeobj in obj.code_objects:
+                                obj_start = time.time()
+                                codeobj()
+                                profiling_info[codeobj.name] += time.time() - obj_start
+                        else:
+                            obj_start = time.time()
+                            obj.run()
+                            profiling_info[obj.name] += time.time() - obj_start
 
             else:
                 # Cache bound methods to avoid attribute lookup overhead in the hot loop
@@ -1223,9 +1229,17 @@ class Network(Nameable):
                 def update():
                     for obj in active_objects:
                         if obj._clock in curclocks:
-                            obj_start = time.time()
-                            obj.run()
-                            profiling_info[obj.name] += time.time() - obj_start
+                            if len(obj.code_objects) > 1:
+                                for codeobj in obj.code_objects:
+                                    obj_start = time.time()
+                                    codeobj()
+                                    profiling_info[codeobj.name] += (
+                                        time.time() - obj_start
+                                    )
+                            else:
+                                obj_start = time.time()
+                                obj.run()
+                                profiling_info[obj.name] += time.time() - obj_start
 
             else:
 
