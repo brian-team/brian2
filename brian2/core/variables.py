@@ -770,7 +770,9 @@ class LinkedVariable:
         from the entries in the link source to the link target.
     """
 
-    def __init__(self, group, name, variable, index=None):
+    def __init__(
+        self, group, name, variable, index=None, index_var_name=None, index_var=None
+    ):
         if isinstance(variable, DynamicArrayVariable):
             raise NotImplementedError(
                 f"Linking to variable {variable.name} is "
@@ -781,6 +783,15 @@ class LinkedVariable:
         self.name = name
         self.variable = variable
         self.index = index
+        if index_var_name is None:
+            index_var_name = group.variables.indices[name]
+        self.index_var_name = index_var_name
+        if index_var_name in ("_idx", "0"):
+            self.index_var = index_var_name
+        elif index_var is not None:
+            self.index_var = index_var
+        else:
+            self.index_var = group.variables[index_var_name]
 
 
 def linked_var(group_or_variable, name=None, index=None):
@@ -818,6 +829,8 @@ def linked_var(group_or_variable, name=None, index=None):
             group_or_variable.name,
             group_or_variable.variable,
             index=index,
+            index_var_name=group_or_variable.index_var_name,
+            index_var=group_or_variable.index_var,
         )
     elif name is None:
         raise ValueError("Need to provide a variable name")
@@ -2177,6 +2190,14 @@ class Variables(Mapping):
                 self.add_referred_subexpression(name, group, var, index)
             else:
                 self._variables[name] = var
+            self.indices[name] = index
+
+    def add_variable_reference(self, name, variable, index=None):
+        """Add a reference to an existing `Variable` object."""
+        if index is None:
+            index = self.default_index
+        if name not in self._variables:
+            self._variables[name] = variable
             self.indices[name] = index
 
     def add_references(self, group, varnames, index=None):

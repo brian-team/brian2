@@ -489,7 +489,10 @@ class VariableOwner(Nameable):
                 index = self._linked_var_index(key, value, var_length)
             else:
                 index = self._linked_var_automatic_index(key, value, var_length)
-            self.variables.add_reference(key, value.group, value.name, index=index)
+            if isinstance(value.variable, Subexpression):
+                self.variables.add_reference(key, value.group, value.name, index=index)
+            else:
+                self.variables.add_variable_reference(key, value.variable, index=index)
             source = (value.variable.owner.name,)
             sourcevar = value.variable.name
             log_msg = f"Setting {self.name}.{key} as a link to {source}.{sourcevar}"
@@ -588,15 +591,15 @@ class VariableOwner(Nameable):
         ):
             index = "0"
         else:
-            index = linked_var.group.variables.indices[linked_var.name]
+            index = linked_var.index_var_name
             if index == "_idx":
                 target_length = var_length
             else:
-                target_length = len(linked_var.group.variables[index])
+                target_length = len(linked_var.index_var)
                 # we need a name for the index that does not clash with
                 # other names and a reference to the index
                 new_index = f"_{linked_var.name}_index_{index}"
-                self.variables.add_reference(new_index, linked_var.group, index)
+                self.variables.add_variable_reference(new_index, linked_var.index_var)
                 index = new_index
 
             if len(self) != target_length:
@@ -639,13 +642,11 @@ class VariableOwner(Nameable):
                     "The index for a linked variable has to be an integer array"
                 ) from None
             size = len(index_array)
-            source_index = linked_var.group.variables.indices[linked_var.name]
+            source_index = linked_var.index_var_name
             if source_index not in ("_idx", "0"):
                 # we are indexing into an already indexed variable,
                 # calculate the indexing into the target variable
-                index_array = linked_var.group.variables[source_index].get_value()[
-                    index_array
-                ]
+                index_array = linked_var.index_var.get_value()[index_array]
 
             if not index_array.ndim == 1 or size != len(self):
                 raise TypeError(
