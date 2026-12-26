@@ -339,7 +339,7 @@ class CPPNodeRenderer(NodeRenderer):
         elif node.op.__class__.__name__ == "Div":
             # C uses integer division, this is a quick and dirty way to assure
             # it uses floating point division for integers
-            return f"1.0f*{self.render_element_parentheses(node.left)}/{self.render_element_parentheses(node.right)}"
+            return f"1.0*{self.render_element_parentheses(node.left)}/{self.render_element_parentheses(node.right)}"
         elif node.op.__class__.__name__ == "FloorDiv":
             return (
                 f"_brian_floordiv({self.render_node(node.left)},"
