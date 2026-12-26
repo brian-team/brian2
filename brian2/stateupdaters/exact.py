@@ -244,11 +244,11 @@ class LinearStateUpdater(StateUpdateMethod):
 
             # Do not overwrite the real state variables yet, the update step
             # of other state variables might still need the original values
-            abstract_code.append(f"_{variable} = {sympy_to_str(rhs)}")
+            abstract_code.append(f"_brian_{variable} = {sympy_to_str(rhs)}")
 
         # Update the state variables
         for variable in varnames:
-            abstract_code.append(f"{variable} = _{variable}")
+            abstract_code.append(f"{variable} = _brian_{variable}")
         return "\n".join(abstract_code)
 
     def __repr__(self):

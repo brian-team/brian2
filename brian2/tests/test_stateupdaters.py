@@ -324,6 +324,19 @@ def test_temporary_variables2():
 
 
 @pytest.mark.codegen_independent
+def test_intermediate_variable_names():
+    # See github issue #472: intermediate variables such as `_C2` can clash
+    # with macros defined by system headers (e.g. `_C2` in yvals.h on MSVC).
+    from brian2.stateupdaters.exponential_euler import exponential_euler
+
+    eqs = Equations("dC2/dt = -C2/(1*ms) : 1")
+    for integrator in [linear, euler, rk2, rk4, exponential_euler]:
+        code = integrator(eqs)
+        assert "_brian_C2" in code
+        assert re.search(r"(?<![A-Za-z0-9_])_C2\b", code) is None
+
+
+@pytest.mark.codegen_independent
 def test_integrator_code():
     """
     Check whether the returned abstract code is as expected.
@@ -339,7 +352,7 @@ def test_integrator_code():
             f" {len(code_lines)} lines instead of {int(lines)}"
         )
         assert len(code_lines) == lines, err_msg
-        assert code_lines[-1] == "v = _v"
+        assert code_lines[-1] == "v = _brian_v"
 
     # Make sure that it isn't a problem to use 'x', 'f' and 'g'  as variable
     # names, even though they are also used in state updater descriptions.
@@ -375,7 +388,9 @@ def test_integrator_code2():
     euler_integration = euler(eqs)
     lines = sorted(euler_integration.split("\n"))
     # Do a very basic check that the right variables are used in every line
-    for varname, line in zip(["_ge", "_gi", "_v", "ge", "gi", "v"], lines):
+    for varname, line in zip(
+        ["_brian_ge", "_brian_gi", "_brian_v", "ge", "gi", "v"], lines
+    ):
         assert line.startswith(f"{varname} = "), (
             f'line "{line}" does not start with {varname}'
         )
@@ -384,9 +399,9 @@ def test_integrator_code2():
             ["dt", "ge", "taue"],
             ["dt", "gi", "taui"],
             ["dt", "ge", "gi", "v", "tau"],
-            ["_ge"],
-            ["_gi"],
-            ["_v"],
+            ["_brian_ge"],
+            ["_brian_gi"],
+            ["_brian_v"],
         ],
         lines,
     ):
