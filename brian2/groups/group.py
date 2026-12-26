@@ -700,6 +700,22 @@ class VariableOwner(Nameable):
             )
         object.__setattr__(self, name, None)
 
+    def _get_default_state_variables(self, subexpressions, read_only_variables):
+        """
+        Return the default list of variables for `get_states`. Subclasses can
+        override this method to restrict the returned variables, e.g. to
+        exclude variables that belong to connected groups.
+        """
+        vars = []
+        for name, var in self.variables.items():
+            if name.startswith("_"):
+                continue
+            if subexpressions or not isinstance(var, Subexpression):
+                if read_only_variables or not getattr(var, "read_only", False):
+                    if not isinstance(var, AuxiliaryVariable):
+                        vars.append(name)
+        return vars
+
     def get_states(
         self,
         vars=None,
@@ -750,14 +766,9 @@ class VariableOwner(Nameable):
         if format not in ImportExport.methods:
             raise NotImplementedError(f"Format '{format}' is not supported")
         if vars is None:
-            vars = []
-            for name, var in self.variables.items():
-                if name.startswith("_"):
-                    continue
-                if subexpressions or not isinstance(var, Subexpression):
-                    if read_only_variables or not getattr(var, "read_only", False):
-                        if not isinstance(var, AuxiliaryVariable):
-                            vars.append(name)
+            vars = self._get_default_state_variables(
+                subexpressions, read_only_variables
+            )
         data = ImportExport.methods[format].export_data(
             self, vars, units=units, level=level
         )
