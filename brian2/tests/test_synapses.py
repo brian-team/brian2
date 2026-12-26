@@ -2293,6 +2293,24 @@ def test_pre_post_variables():
 
 
 @pytest.mark.codegen_independent
+@pytest.mark.codegen_independent
+def test_get_states_only_owned_variables():
+    # Synapses.get_states() should only return variables that belong to the
+    # Synapses object, not variables of the pre- or postsynaptic group (#589)
+    G = NeuronGroup(2, "v : 1")
+    S = Synapses(G, G, "w : 1")
+    S.connect(j="i")
+    states = S.get_states()
+    assert set(states.keys()) == {"N", "N_incoming", "N_outgoing", "i", "j", "w"}
+    states = S.get_states(read_only_variables=False)
+    assert set(states.keys()) == {"w"}
+    S.w[:] = [1, 2]
+    states = S.get_states(read_only_variables=False)
+    S.w[:] = 0
+    S.set_states(states)
+    assert_equal(S.w[:], [1, 2])
+
+
 def test_variables_by_owner():
     # Test the `variables_by_owner` convenience function
     G = NeuronGroup(10, "v : 1")
@@ -4015,6 +4033,7 @@ if __name__ == "__main__":
     test_event_driven_dependency_error3()
     test_repr()
     test_pre_post_variables()
+    test_get_states_only_owned_variables()
     test_variables_by_owner()
     test_permutation_analysis()
     test_vectorisation()

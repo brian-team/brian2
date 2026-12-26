@@ -1387,6 +1387,17 @@ class Synapses(Group):
         self.contained_objects.append(updater)
         return objname
 
+    def _get_default_state_variables(self, subexpressions, read_only_variables):
+        # Exclude variables of pre- and postsynaptic groups, since they are not
+        # part of the Synapses object (see issue #589)
+        return [
+            name
+            for name in super()._get_default_state_variables(
+                subexpressions, read_only_variables
+            )
+            if self.variables[name].owner == self
+        ]
+
     def _create_variables(self, equations, user_dtype=None):
         """
         Create the variables dictionary for this `Synapses`, containing
