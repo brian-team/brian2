@@ -6,6 +6,8 @@ Brian is a free, open source simulator for spiking neural networks. It is writte
 
 Please report issues at the GitHub issue tracker (https://github.com/brian-team/brian2/issues) or in the Brian forum (https://brian.discourse.group).
 
+Want to contribute? See [CONTRIBUTING.md](CONTRIBUTING.md) for a quick overview of development setup, testing, and pull request guidelines.
+
 Documentation for Brian 2 can be found at http://brian2.readthedocs.org
 
 Brian 2 is released under the terms of the [CeCILL 2.1 license](https://opensource.org/licenses/CECILL-2.1).

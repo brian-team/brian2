@@ -12,6 +12,10 @@ with all the required dependencies installed and configured. Further
 `documentation <https://github.com/brian-team/brian2/blob/master/.devcontainer/README.md>`_
 for this approach can be found in the ``.devcontainer`` directory.
 
+A short overview of how to report bugs, set up a development environment,
+run tests, and open pull requests can be found in
+`CONTRIBUTING.md <https://github.com/brian-team/brian2/blob/master/CONTRIBUTING.md>`_.
+
 .. toctree::
    :maxdepth: 2
 
