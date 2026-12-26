@@ -3941,6 +3941,35 @@ def test_setting_from_weight_matrix():
         assert all(syn.w[i, j] == weights[i, j])
 
 
+@pytest.mark.codegen_independent
+def test_unsuffixed_post_variable_info_warning():
+    G = NeuronGroup(2, "v : 1", threshold="v > 0")
+    H = NeuronGroup(2, "v : 1")
+    with catch_logs(log_level=logging.INFO) as logs:
+        Synapses(G, H, "w : 1", on_pre="v += w")
+    assert [
+        message
+        for _, level, message in logs
+        if "interpreted as a post-synaptic variable" in message
+    ]
+    with catch_logs(log_level=logging.INFO) as logs:
+        Synapses(G, H, "w : 1", on_pre="v_post += w")
+    assert not [
+        message
+        for _, level, message in logs
+        if "interpreted as a post-synaptic variable" in message
+    ]
+    H2 = NeuronGroup(2, "x : 1")
+    G2 = NeuronGroup(2, "z : 1", threshold="z > 0")
+    with catch_logs(log_level=logging.INFO) as logs:
+        Synapses(G2, H2, "w : 1", on_pre="x += w")
+    assert not [
+        message
+        for _, level, message in logs
+        if "interpreted as a post-synaptic variable" in message
+    ]
+
+
 if __name__ == "__main__":
     SANITY_CHECK_PERMUTATION_ANALYSIS_EXAMPLE = True
     # prefs.codegen.target = 'numpy'
