@@ -1110,6 +1110,27 @@ def test_rate_monitor_errors():
 
 
 @pytest.mark.codegen_independent
+def test_rate_monitor_reinit():
+    start_scope()
+
+    G = NeuronGroup(5, "v : 1", threshold="v>1")
+    G.v = 1.1  # all neurons spike at every time step
+    mon = PopulationRateMonitor(G)
+    run(10 * defaultclock.dt)
+    assert len(mon.rate) == 10
+    assert mon.N == 10
+    first_times = mon.t[:].copy()
+    mon.reinit()
+    assert len(mon.rate) == 0
+    assert len(mon.t) == 0
+    assert mon.N == 0
+    run(10 * defaultclock.dt)
+    assert len(mon.rate) == 10
+    assert mon.N == 10
+    assert_allclose(mon.t[:], first_times + 10 * defaultclock.dt)
+
+
+@pytest.mark.codegen_independent
 def test_monitor_str_repr():
     # Basic test that string representations are not empty
     G = NeuronGroup(2, "dv/dt = -v/(10*ms) : 1", threshold="v>1", reset="v=0")

@@ -262,7 +262,9 @@ class PopulationRateMonitor(RateMonitor):
         """
         Clears all recorded rates
         """
-        raise NotImplementedError()
+        self.variables["rate"].resize(0)
+        self.variables["t"].resize(0)
+        self.variables["N"].set_value(0)
 
     @check_units(bin_size=second)
     def binned_rate(self, bin_size):
