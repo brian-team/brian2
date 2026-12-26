@@ -231,3 +231,11 @@ class _InterruptHandler:
 
 _int_handler = _InterruptHandler(signal.getsignal(signal.SIGINT))
 signal.signal(signal.SIGINT, _int_handler)
+
+
+# ``from brian2 import *`` would otherwise import the ``brian2.input``
+# submodule and shadow Python's builtin ``input`` function (#1102).  Remove
+# the submodule attribute from the package namespace; explicit imports such as
+# ``from brian2.input import PoissonGroup`` continue to work as before.
+if "input" in globals():
+    del input

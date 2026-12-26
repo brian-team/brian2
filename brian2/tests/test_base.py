@@ -129,6 +129,13 @@ def test_version():
     )
 
 
+@pytest.mark.codegen_independent
+def test_input_builtin_not_shadowed():
+    # ``from brian2 import *`` (at module level above) must not replace the
+    # builtin ``input`` function with the ``brian2.input`` module (#1102).
+    assert input.__name__ == "input"
+
+
 if __name__ == "__main__":
     test_base()
     test_names()
