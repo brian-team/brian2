@@ -69,6 +69,27 @@ def test_set_reset_device_implicit():
 
 
 @pytest.mark.codegen_independent
+def test_set_device_automatic_build_keyword():
+    original_device = get_device()
+    test_device = ATestDevice()
+    all_devices["test_auto"] = test_device
+    try:
+        set_device("test_auto", automatic_build=False, my_opt=1)
+        assert get_device() is test_device
+        assert get_device().build_on_run is False
+        assert get_device()._options["my_opt"] == 1
+
+        set_device("test_auto", automatic_build=True)
+        assert get_device().build_on_run is True
+
+        with pytest.raises(ValueError, match="automatic_build"):
+            set_device("test_auto", build_on_run=True, automatic_build=False)
+    finally:
+        del all_devices["test_auto"]
+        reset_device(original_device)
+
+
+@pytest.mark.codegen_independent
 def test_set_reset_device_explicit():
     original_device = get_device()
     test_device1 = ATestDevice()

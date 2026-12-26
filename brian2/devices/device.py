@@ -713,7 +713,7 @@ def get_device():
 previous_devices = []
 
 
-def set_device(device, build_on_run=True, **kwargs):
+def set_device(device, build_on_run=None, automatic_build=None, **kwargs):
     """
     Set the device used for simulations.
 
@@ -721,17 +721,29 @@ def set_device(device, build_on_run=True, **kwargs):
     ----------
     device : `Device` or str
         The `Device` object or the name of the device.
-    build_on_run : bool, optional
+    automatic_build : bool, optional
         Whether a call to `run` (or `Network.run`) should directly trigger a
         `Device.build`. This is only relevant for standalone devices and means
         that a run call directly triggers the start of a simulation. If the
-        simulation consists of multiple run calls, set ``build_on_run`` to
+        simulation consists of multiple run calls, set ``automatic_build`` to
         ``False`` and call `Device.build` explicitly. Defaults to ``True``.
+    build_on_run : bool, optional
+        Deprecated alias for ``automatic_build``. Kept for backwards
+        compatibility; do not specify both arguments.
     kwargs : dict, optional
-        Only relevant when ``build_on_run`` is ``True``: additional arguments
+        Only relevant when ``automatic_build`` is ``True``: additional arguments
         that will be given to the `Device.build` call.
     """
     global previous_devices
+
+    if automatic_build is not None:
+        if build_on_run is not None:
+            raise ValueError(
+                "Cannot specify both 'automatic_build' and 'build_on_run'."
+            )
+        build_on_run = automatic_build
+    elif build_on_run is None:
+        build_on_run = True
 
     if active_device is not None:
         prev_build_on_run = getattr(active_device, "build_on_run", True)
