@@ -608,6 +608,23 @@ def test_linked_subgroup2():
     assert_allclose(G3.y[:], (np.arange(5) + 3).repeat(2) * 0.1)
 
 
+@pytest.mark.codegen_independent
+def test_linked_variable_temporary_subgroup():
+    """
+    Test linking a variable via a VariableView of a temporary subgroup
+    (see github issue #1252).
+    """
+    G1 = NeuronGroup(10, "v : 1")
+    G1.v = np.arange(10) * 0.1
+    G2 = NeuronGroup(5, "v : 1 (linked)")
+    G2.v = linked_var(G1[3:8].v)
+    assert_allclose(G2.v[:], np.arange(3, 8) * 0.1)
+
+    G3 = NeuronGroup(5, "v : 1 (linked)")
+    G3.v = linked_var(G1[4:9], "v")
+    assert_allclose(G3.v[:], np.arange(4, 9) * 0.1)
+
+
 @pytest.mark.standalone_compatible
 def test_linked_subexpression():
     """
@@ -2411,6 +2428,7 @@ if __name__ == "__main__":
     test_linked_double_linked4()
     test_linked_triple_linked()
     test_linked_subgroup()
+    test_linked_variable_temporary_subgroup()
     test_linked_subgroup2()
     test_linked_subexpression()
     test_linked_subexpression_2()
