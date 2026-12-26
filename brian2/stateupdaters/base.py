@@ -146,7 +146,12 @@ class StateUpdateMethod(metaclass=ABCMeta):
     @staticmethod
     @cached
     def apply_stateupdater(
-        equations, variables, method, method_options=None, group_name=None
+        equations,
+        variables,
+        method,
+        method_options=None,
+        group_name=None,
+        return_method=False,
     ):
         """
         apply_stateupdater(equations, variables, method, method_options=None, group_name=None)
@@ -167,11 +172,14 @@ class StateUpdateMethod(metaclass=ABCMeta):
         method : {callable, str, list of str}
             A callable usable as a state updater, the name of a registered
             state updater or a list of names of state updaters.
+        return_method : bool, optional
+            If True, also return the name of the selected state updater.
 
         Returns
         -------
         abstract_code : str
-            The code integrating the given equations.
+            The code integrating the given equations. If ``return_method`` is
+            True, a tuple ``(abstract_code, method_name)`` is returned instead.
         """
         if isinstance(method, Iterable) and not isinstance(method, str):
             the_method = None
@@ -242,6 +250,7 @@ class StateUpdateMethod(metaclass=ABCMeta):
                     "callable, or an iterable of such objects. "
                     f"Got {type(method)}"
                 )
+            the_method = method
             start_time = time.time()
             code = stateupdater(equations, variables, method_options)
             method_time = time.time() - start_time
@@ -258,4 +267,11 @@ class StateUpdateMethod(metaclass=ABCMeta):
                     "method_choice",
                 )
 
+        if return_method:
+            resolved_method = (
+                the_method
+                if isinstance(the_method, str)
+                else getattr(the_method, "__name__", repr(the_method))
+            )
+            return code, resolved_method
         return code
