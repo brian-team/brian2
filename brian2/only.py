@@ -76,7 +76,16 @@ def restore_initial_state():
 
 
 # make the test suite available via brian2.test()
-from brian2.tests import run as test
+def test(*args, **kwargs):
+    """Run Brian's test suite.
+
+    The test suite (and therefore pytest) is imported on first use instead of
+    when ``brian2`` is imported.
+    """
+    from brian2.tests import run
+
+    return run(*args, **kwargs)
+
 
 from brian2.units import __all__ as _all_units
 

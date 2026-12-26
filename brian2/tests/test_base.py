@@ -18,6 +18,24 @@ class DerivedBrianObject(BrianObject):
 
 
 @pytest.mark.codegen_independent
+def test_test_function_is_lazy():
+    """Importing brian2 should not import the test suite (and pytest)."""
+    import subprocess
+    import sys
+
+    code = (
+        "import sys, brian2; "
+        "assert callable(brian2.test); "
+        "assert 'pytest' not in sys.modules; "
+        "assert 'brian2.tests' not in sys.modules"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True
+    )
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.codegen_independent
 def test_base():
     x = DerivedBrianObject("x")
     y = DerivedBrianObject("y")
