@@ -1,0 +1,72 @@
+name: Bug report
+description: Report a bug in Brian 2
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem in Brian 2. Please fill in as much of the following
+        information as possible, especially a minimal, self-contained reproduction script.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happens?
+      description: A clear and concise description of the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction script
+      description: A short, self-contained script that reproduces the issue.
+      placeholder: |
+        ```python
+        from brian2 import *
+
+        # ...
+        ```
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen?
+  - type: input
+    id: brian2-version
+    attributes:
+      label: Brian 2 version
+      placeholder: e.g. 2.10.0
+    validations:
+      required: true
+  - type: input
+    id: python-version
+    attributes:
+      label: Python / NumPy / Cython versions
+      placeholder: e.g. Python 3.13, NumPy 2.5.4, Cython 3.3.0
+  - type: dropdown
+    id: target
+    attributes:
+      label: Code generation target
+      options:
+        - cython (default)
+        - numpy
+        - cpp_standalone
+        - other / not sure
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and architecture
+      placeholder: e.g. Linux x86_64 (Ubuntu 24.04), Windows 11, macOS arm64
+  - type: textarea
+    id: logs
+    attributes:
+      label: Traceback and logs
+      description: Paste the full traceback or relevant log output, if any.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I checked the existing issues and this is not a duplicate
+        - label: I included a minimal reproduction script
