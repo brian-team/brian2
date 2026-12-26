@@ -4,6 +4,7 @@ from numpy.testing import assert_array_equal, assert_equal
 from brian2 import *
 from brian2.core.clocks import EventClock
 from brian2.tests.test_network import NameLister
+from brian2.tests.utils import assert_allclose
 from brian2.units.fundamentalunits import DimensionMismatchError
 from brian2.utils.logger import catch_logs
 
@@ -159,6 +160,37 @@ def test_combined_clocks_with_run_at():
 
     expected_output = "xyxxyxxy"
     assert updates == expected_output, f"Expected {expected_output}, got {updates}"
+
+
+@pytest.mark.codegen_independent
+def test_clock_start_end_time():
+    clock = Clock(dt=1 * ms)
+    assert clock.t_start == 0 * ms
+    assert clock.t_end == 0 * ms
+    clock.set_interval(0 * ms, 2.5 * ms)
+    assert clock.t_start == 0 * ms
+    assert clock.t_end == 3 * ms
+    clock.set_interval(1 * ms, 2 * ms)
+    assert clock.t_start == 1 * ms
+    assert clock.t_end == 2 * ms
+
+    event_clock = EventClock(times=[0.5 * ms, 1.5 * ms, 3 * ms])
+    event_clock.set_interval(0.6 * ms, 2 * ms)
+    assert event_clock.t_start == 1.5 * ms
+    assert event_clock.t_end == 2 * ms
+
+
+@pytest.mark.standalone_compatible
+def test_clock_start_end_time_in_equations():
+    G = NeuronGroup(1, "x = t_start + t_end + t : second", dt=0.5 * ms)
+    mon = StateMonitor(G, "x", record=True)
+    net = Network(G, mon)
+    net.run(2 * ms)
+    assert_allclose(mon.t, np.arange(4) * 0.5 * ms)
+    assert_allclose(mon.x[0], (2 + np.arange(4) / 2) * ms)
+    net.run(1 * ms)
+    assert_allclose(mon.t, np.arange(6) * 0.5 * ms)
+    assert_allclose(mon.x[0], np.array([2, 2.5, 3, 3.5, 7, 7.5]) * ms)
 
 
 if __name__ == "__main__":

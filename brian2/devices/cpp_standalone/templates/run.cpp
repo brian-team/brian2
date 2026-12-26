@@ -20,6 +20,8 @@ void brian_start()
     {% for clock in clocks | sort(attribute='name') %}
     brian::{{clock.name}}.timestep = brian::{{array_specs[clock.variables['timestep']]}};
     brian::{{clock.name}}.t = brian::{{array_specs[clock.variables['t']]}};
+    brian::{{clock.name}}.t_start = brian::{{array_specs[clock.variables['t_start']]}};
+    brian::{{clock.name}}.t_end = brian::{{array_specs[clock.variables['t_end']]}};
     {% if clock.__class__.__name__ == "EventClock" %}  {# FIXME: A bit ugly... #}
     brian::{{clock.name}}.times = brian::{{array_specs[clock.variables['times']]}};
     brian::{{clock.name}}.n_times = {{clock.variables['times'].size}};

@@ -17,6 +17,8 @@ class BaseClock
 public:
 	int64_t *timestep;
 	double *t;
+	double *t_start;
+	double *t_end;
 	virtual void tick() = 0;
 	virtual void set_interval(double start, double end) = 0;
 	inline bool running() { return timestep[0]<i_end; };
@@ -38,8 +40,8 @@ public:
 	void set_interval(double start, double end)
 	{
         int64_t i_start = fround(start/dt[0]);
-        double t_start = i_start*dt[0];
-        if(t_start==start || fabs(t_start-start)<=epsilon*fabs(t_start))
+        double rounded_start = i_start*dt[0];
+        if(rounded_start==start || fabs(rounded_start-start)<=epsilon*fabs(rounded_start))
         {
             timestep[0] = i_start;
         } else
@@ -47,11 +49,13 @@ public:
             timestep[0] = (int64_t)ceil(start/dt[0]);
         }
         i_end = fround(end/dt[0]);
-        double t_end = i_end*dt[0];
-        if(!(t_end==end || fabs(t_end-end)<=epsilon*fabs(t_end)))
+        double rounded_end = i_end*dt[0];
+        if(!(rounded_end==end || fabs(rounded_end-end)<=epsilon*fabs(rounded_end)))
         {
             i_end = (int64_t)ceil(end/dt[0]);
         }
+        t_start[0] = timestep[0]*dt[0];
+        t_end[0] = i_end*dt[0];
 	}
 };
 
@@ -71,6 +75,8 @@ public:
 	{
         timestep[0] = std::lower_bound(times, times + n_times, start) - times;
         t[0] = times[timestep[0]];
+        t_start[0] = times[timestep[0]];
+        t_end[0] = end;
         i_end = std::lower_bound(times, times + n_times, end) - times;
 	}
 };
