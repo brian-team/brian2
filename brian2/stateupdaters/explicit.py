@@ -633,15 +633,15 @@ class ExplicitStateUpdater(StateUpdateMethod):
         >>> from brian2 import *
         >>> eqs = Equations('dv/dt = -v / tau : volt')
         >>> print(euler(eqs))  # doctest: +SKIP
-        _v = -dt*v/tau + v
-        v = _v
+        _brian_v = -dt*v/tau + v
+        v = _brian_v
         >>> print(rk4(eqs))  # doctest: +SKIP
         __k_1_v = -dt*v/tau
         __k_2_v = -dt*(__k_1_v/2 + v)/tau
         __k_3_v = -dt*(__k_2_v/2 + v)/tau
         __k_4_v = -dt*(__k_3_v + v)/tau
-        _v = __k_1_v/6 + __k_2_v/3 + __k_3_v/3 + __k_4_v/6 + v
-        v = _v
+        _brian_v = __k_1_v/6 + __k_2_v/3 + __k_3_v/3 + __k_4_v/6 + v
+        v = _brian_v
         """
         extract_method_options(method_options, {})
         # Non-stochastic numerical integrators should work for all equations,
@@ -753,11 +753,11 @@ class ExplicitStateUpdater(StateUpdateMethod):
                 stochastic_expr,
                 stochastic_variables,
             )
-            statements.append(f"_{var} = {RHS}")
+            statements.append(f"_brian_{var} = {RHS}")
 
         # Assign everything to the final variables
         for var, _ in substituted_expressions:
-            statements.append(f"{var} = _{var}")
+            statements.append(f"{var} = _brian_{var}")
 
         return "\n".join(statements)
 

@@ -103,7 +103,7 @@ class ExponentialEulerStateUpdater(StateUpdateMethod):
             elif B != 0:
                 BA = B / A
                 # Avoid calculating B/A twice
-                BA_name = f"_BA_{var}"
+                BA_name = f"_brian_BA_{var}"
                 s_BA = sp.Symbol(BA_name)
                 code += [f"{BA_name} = {sympy_to_str(BA)}"]
                 update_expression = (s_var + s_BA) * sp.exp(A * s_dt) - s_BA
@@ -111,11 +111,11 @@ class ExponentialEulerStateUpdater(StateUpdateMethod):
                 update_expression = s_var * sp.exp(A * s_dt)
 
             # The actual update step
-            code += [f"_{var} = {sympy_to_str(update_expression)}"]
+            code += [f"_brian_{var} = {sympy_to_str(update_expression)}"]
 
         # Replace all the variables with their updated value
         for var in system:
-            code += [f"{var} = _{var}"]
+            code += [f"{var} = _brian_{var}"]
 
         return "\n".join(code)
 
