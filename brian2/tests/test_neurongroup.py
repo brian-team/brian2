@@ -1852,7 +1852,17 @@ def test_get_states():
     assert_allclose(states["subexpr2"], 11 * np.arange(10))
 
     all_states = G.get_states(units=True)
-    assert set(all_states.keys()) == {"v", "x", "N", "t", "dt", "i", "t_in_timesteps"}
+    assert set(all_states.keys()) == {
+        "v",
+        "x",
+        "N",
+        "t",
+        "dt",
+        "t_start",
+        "t_end",
+        "i",
+        "t_in_timesteps",
+    }
     all_states = G.get_states(units=True, subexpressions=True)
     assert set(all_states.keys()) == {
         "v",
@@ -1860,6 +1870,8 @@ def test_get_states():
         "N",
         "t",
         "dt",
+        "t_start",
+        "t_end",
         "i",
         "t_in_timesteps",
         "subexpr",
@@ -1927,7 +1939,17 @@ def test_get_states_pandas():
     assert_allclose(states["subexpr2"].values, 11 * np.arange(10))
 
     all_states = G.get_states(units=False, format="pandas")
-    assert set(all_states.columns) == {"v", "x", "N", "t", "dt", "i", "t_in_timesteps"}
+    assert set(all_states.columns) == {
+        "v",
+        "x",
+        "N",
+        "t",
+        "dt",
+        "t_start",
+        "t_end",
+        "i",
+        "t_in_timesteps",
+    }
     all_states = G.get_states(units=False, subexpressions=True, format="pandas")
     assert set(all_states.columns) == {
         "v",
@@ -1935,6 +1957,8 @@ def test_get_states_pandas():
         "N",
         "t",
         "dt",
+        "t_start",
+        "t_end",
         "i",
         "t_in_timesteps",
         "subexpr",

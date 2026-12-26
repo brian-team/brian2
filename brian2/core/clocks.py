@@ -96,6 +96,22 @@ class BaseClock(VariableOwner, ABC):
             read_only=True,
             scalar=True,
         )
+        self.variables.add_array(
+            "t_start",
+            dimensions=second.dim,
+            size=1,
+            dtype=np.float64,
+            read_only=True,
+            scalar=True,
+        )
+        self.variables.add_array(
+            "t_end",
+            dimensions=second.dim,
+            size=1,
+            dtype=np.float64,
+            read_only=True,
+            scalar=True,
+        )
         self.variables["timestep"].set_value(0)
 
         self.variables.add_constant("N", value=1)
@@ -218,6 +234,8 @@ class EventClock(BaseClock):
 
         self.variables["timestep"].set_value(start_idx)
         self.variables["t"].set_value(self._times[start_idx])
+        self.variables["t_start"].set_value(self._times[start_idx])
+        self.variables["t_end"].set_value(end)
 
         self._i_end = end_idx
 
@@ -415,6 +433,8 @@ class Clock(BaseClock):
         self._set_t_update_dt(target_t=start)
         end = float(end)
         self._i_end = self._calc_timestep(end)
+        self.variables["t_start"].set_value(self.variables["t"].get_value().item())
+        self.variables["t_end"].set_value(self._i_end * self.dt_)
 
         if self._i_end > 2**40:
             logger.warn(

@@ -2220,13 +2220,14 @@ class Variables(Mapping):
 
     def create_clock_variables(self, clock, prefix=""):
         """
-        Convenience function to add the ``t`` and ``dt`` (or ``times``, for
-        an `EventClock`) attributes of a `clock`.
+        Convenience function to add the ``t`` and ``t_start``/``t_end`` (and
+        ``dt``, or ``times`` for an `EventClock`) attributes of a `clock`.
 
         Parameters
         ----------
         clock : `BaseClock`
-            The clock that should be used for ``t`` and ``dt`` or ``times``.
+            The clock that should be used for ``t``, ``t_start``, ``t_end``
+            and ``dt`` or ``times``.
         prefix : str, optional
             A prefix for the variable names. Used for example in monitors to
             not confuse the dynamic array of recorded times with the current
@@ -2235,6 +2236,8 @@ class Variables(Mapping):
         from brian2.core.clocks import Clock  # avoid circular import
 
         self.add_reference(f"{prefix}t", clock, "t")
+        self.add_reference(f"{prefix}t_start", clock, "t_start")
+        self.add_reference(f"{prefix}t_end", clock, "t_end")
         if isinstance(clock, Clock):
             self.add_reference(f"{prefix}dt", clock, "dt")
             self.add_reference(f"{prefix}t_in_timesteps", clock, "timestep")
