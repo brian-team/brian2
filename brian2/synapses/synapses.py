@@ -1370,6 +1370,7 @@ class Synapses(Group):
 
         # Support Statements objects (where Statements.code is a string) or strings
         code = getattr(code, "code", code)
+        self._warn_about_unsuffixed_post_variables(code)
         updater = SynapticPathway(
             self, code, prepost, objname, delay=delay, event=event
         )
@@ -1386,6 +1387,35 @@ class Synapses(Group):
         self._pathways.append(updater)
         self.contained_objects.append(updater)
         return objname
+
+    def _warn_about_unsuffixed_post_variables(self, code):
+        source_vars = getattr(self.source, "variables", {})
+        target_vars = getattr(self.target, "variables", {})
+        for ident in get_identifiers(code):
+            if (
+                ident.startswith("_")
+                or ident.endswith("_pre")
+                or ident.endswith("_post")
+                or ident in self.equations.names
+                or ident not in self.variables
+                or ident not in source_vars
+                or ident not in target_vars
+            ):
+                continue
+            source_var = source_vars[ident]
+            target_var = target_vars[ident]
+            if source_var.read_only or target_var.read_only:
+                continue
+            logger.info(
+                f"The variable '{ident}' is used without a pre-/post-synaptic "
+                f"suffix, but a variable with the same name exists in both the "
+                f"pre-synaptic group '{self.source.name}' and the post-synaptic "
+                f"group '{self.target.name}'. '{ident}' is interpreted as a "
+                f"post-synaptic variable; use '{ident}_pre' or '{ident}_post' "
+                f"to refer to a specific group explicitly.",
+                "unsuffixed_postsynaptic_variable",
+                once=True,
+            )
 
     def _create_variables(self, equations, user_dtype=None):
         """
