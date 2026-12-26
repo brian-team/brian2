@@ -94,6 +94,23 @@ it will be printed to "standard error". There will be output at the start and
 the end of the run, and during the run in ``report_period`` intervals. It is
 also possible to do :ref:`custom progress reporting <custom_progress_reporting>`.
 
+In C++ standalone mode, the ``report`` argument cannot be a Python function,
+because the simulation runs in a separate C++ executable. Instead, pass a
+string with the body of a C++ function. Brian will insert it into a function
+with the following signature::
+
+    void report_progress(const double elapsed, const double completed,
+                         const double start, const double duration)
+
+Here, ``elapsed`` is the elapsed wall-clock time in seconds, ``completed`` is
+the fraction of the simulation that has finished, and ``start`` and
+``duration`` are the start time and duration of the run in seconds. For
+example::
+
+    run(..., report='''
+        std::cout << "Simulated " << completed * 100 << " %" << std::endl;
+    ''')
+
 .. _continue_repeat:
 
 Continuing/repeating simulations
