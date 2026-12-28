@@ -265,6 +265,12 @@ def test_event_monitor_no_record():
     assert spike_mon.num_spikes == sum(spike_mon.count)
     assert event_mon.num_events == sum(event_mon.count)
 
+    for mon in (event_mon, spike_mon):
+        with pytest.raises(AttributeError, match="record"):
+            mon.binned_rate(1 * ms)
+        with pytest.raises(AttributeError, match="record"):
+            mon.smooth_rate(width=1 * ms)
+
     # Other variables should still have been recorded
     assert len(spike_mon2.rate) == spike_mon.num_spikes
     assert len(event_mon2.rate) == event_mon.num_events
