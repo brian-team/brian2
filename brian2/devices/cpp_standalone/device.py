@@ -1371,7 +1371,7 @@ class CPPStandaloneDevice(Device):
                 f"init_{key.group_name}_{key.name}_{md5(value_ar.data).hexdigest()}.dat"
             )
             string_value = os.path.join("static_arrays", value_name)
-        name = f"{key.group_name}.{key.name}"
+        name = f"{key.variable.owner.name}.{key.variable.name}"
         return name, string_value, value_name, value_ar
 
     def _prepare_timed_array_run_arg(self, key, value):
@@ -1845,6 +1845,9 @@ class CPPStandaloneDevice(Device):
         if namespace is None:
             namespace = get_local_namespace(level=level + 2)
 
+        if not self.run_args_applied:
+            self.apply_run_args()
+
         net.before_run(namespace)
         self.synapses |= {s for s in net.objects if isinstance(s, Synapses)}
         self.clocks.update(net._clocks)
@@ -1964,9 +1967,6 @@ class CPPStandaloneDevice(Device):
                 run_lines.append(f"{net.name}.add(&{clock.name}, NULL);")
 
         run_lines.extend(self.code_lines["before_network_run"])
-        if not self.run_args_applied:
-            run_lines.append("set_from_command_line(args);")
-            self.run_args_applied = True
         run_lines.append(
             f"{net.name}.run({float(duration)!r}, {report_call},"
             f" {float(report_period)!r});"

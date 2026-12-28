@@ -963,6 +963,35 @@ def test_change_parameter_without_recompile_dependencies():
     reset_device()
 
 
+@pytest.mark.cpp_standalone
+@pytest.mark.standalone_only
+def test_change_setup_parameters_via_run_args():
+    set_device("cpp_standalone", directory=None, with_output=False)
+    inp = SpikeGeneratorGroup(1, [0], [0] * ms)
+    G = NeuronGroup(1, "x : 1", name="neurons")
+    S = Synapses(inp, G, on_pre="x_post += 1", name="synapses")
+    S.connect()
+    S.delay = 1 * ms
+    neuron = SpatialNeuron(
+        Cylinder(length=1 * mm, diameter=1 * um, n=10),
+        """Im = -0.1*mS/cm**2*v : amp/meter**2
+           I : amp (point current)""",
+        method="exponential_euler",
+        name="cable",
+    )
+    neuron.I[0] = 0.05 * nA
+    mon = StateMonitor(G, "x", record=0)
+    run(5 * ms)
+    assert_allclose(mon.t[np.argmax(mon.x[0] > 0)], 1.1 * ms)
+
+    device.run(run_args={S.delay: 3 * ms, neuron.Cm: 5 * uF / cm**2})
+    assert_allclose(S.delay[:], [3] * ms)
+    assert_allclose(mon.t[np.argmax(mon.x[0] > 0)], 3.1 * ms)
+    assert_allclose(neuron.v[0], 9.23367209 * mV, rtol=1e-4)
+
+    reset_device()
+
+
 class RunSim:
     def __init__(self):
         self.device = get_device()
