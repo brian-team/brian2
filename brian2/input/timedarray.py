@@ -24,9 +24,23 @@ __all__ = ["TimedArray"]
 logger = get_logger(__name__)
 
 
+def _is_integer_multiple(dt, group_dt):
+    """
+    Check whether ``dt`` is a positive integer multiple of ``group_dt`` within
+    floating-point tolerance.
+    """
+    if group_dt <= 0:
+        return False
+    dt_ratio = dt / group_dt
+    if not np.isfinite(dt_ratio):
+        return False
+    nearest = round(dt_ratio)
+    return nearest >= 1 and abs(dt_ratio - nearest) <= min(1e-4, 1e-12 * nearest)
+
+
 def _find_K(group_dt, dt):
     dt_ratio = dt / group_dt
-    if dt_ratio > 1 and np.floor(dt_ratio) != dt_ratio:
+    if dt_ratio > 1 and not _is_integer_multiple(dt, group_dt):
         logger.warn(
             "Group uses a dt of %s while TimedArray uses dt "
             "of %s (ratio: 1/%s) → time grids not aligned"
@@ -345,16 +359,15 @@ class TimedArray(Function, Nameable, CacheKey):
             )
 
     def is_locally_constant(self, dt):
-        if dt > self.dt:
-            return False
-        dt_ratio = self.dt / float(dt)
-        if np.floor(dt_ratio) != dt_ratio:
-            logger.info(
-                "dt of the TimedArray is not an integer multiple of "
-                "the group's dt, the TimedArray's return value can "
-                "therefore not be considered constant over one "
-                "timestep, making exact integration impossible.",
-                once=True,
-            )
+        dt = float(dt)
+        if not _is_integer_multiple(self.dt, dt):
+            if dt <= self.dt:
+                logger.info(
+                    "dt of the TimedArray is not an integer multiple of "
+                    "the group's dt, the TimedArray's return value can "
+                    "therefore not be considered constant over one "
+                    "timestep, making exact integration impossible.",
+                    once=True,
+                )
             return False
         return True
