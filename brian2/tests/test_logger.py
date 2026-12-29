@@ -1,10 +1,17 @@
 import multiprocessing
 import os
+import sys
 
+# pyrefly: ignore[missing-import]
 import pytest
 
 from brian2.core.preferences import prefs
-from brian2.utils.logger import BrianLogger, catch_logs, get_logger
+from brian2.utils.logger import (
+    BrianLogger,
+    brian_excepthook,
+    catch_logs,
+    get_logger,
+)
 
 logger = get_logger("brian2.tests.test_logger")
 
@@ -164,6 +171,29 @@ def test_submodule_logging():
     # only the warning from Brian should be logged
     assert len(l) == 1
     assert "warning message from Brian" in l[0]
+
+
+@pytest.mark.codegen_independent
+def test_excepthook_preference():
+    old_excepthook = sys.excepthook
+    old_pref = prefs["logging.display_brian_error_message"]
+    old_initialized = BrianLogger.initialized
+    custom_hook = lambda *args: None
+    try:
+        sys.excepthook = custom_hook
+        prefs["logging.display_brian_error_message"] = False
+        BrianLogger.initialized = False
+        BrianLogger.initialize()
+        assert sys.excepthook is custom_hook
+
+        prefs["logging.display_brian_error_message"] = True
+        BrianLogger.initialized = False
+        BrianLogger.initialize()
+        assert sys.excepthook is brian_excepthook
+    finally:
+        sys.excepthook = old_excepthook
+        prefs["logging.display_brian_error_message"] = old_pref
+        BrianLogger.initialized = old_initialized
 
 
 if __name__ == "__main__":

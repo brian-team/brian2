@@ -17,6 +17,7 @@ import time
 from logging.handlers import RotatingFileHandler
 from warnings import warn
 
+# pyrefly: ignore[missing-import]
 import numpy
 
 try:
@@ -729,8 +730,9 @@ class BrianLogger:
         }
         for _name, _version in version_infos.items():
             logger.log(logging.DEBUG, f"{_name} version is: {str(_version)}")
-        # Handle uncaught exceptions
-        sys.excepthook = brian_excepthook
+        if prefs["logging.display_brian_error_message"]:
+            # Handle uncaught exceptions
+            sys.excepthook = brian_excepthook
 
         BrianLogger.initialized = True
 
