@@ -46,8 +46,8 @@ Try out Brian on the [mybinder](https://mybinder.org/) service:
 ## Dependencies
 The following packages need to be installed to use Brian 2 (cf. [`pyproject.toml`](pyproject.toml)):
 
-* Python >= 3.12
-* NumPy >= 2.0
+* Python >= 3.13
+* NumPy >= 2.3
 * SymPy >= 1.2
 * Cython >= 0.29.21
 * PyParsing >= 3
