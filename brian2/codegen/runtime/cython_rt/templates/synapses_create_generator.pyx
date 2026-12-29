@@ -54,6 +54,10 @@ cdef void _flush_buffer(int[:] buf,DynamicArray1DCpp[int32_t]* dynarr, int buf_l
     cdef int32_t* _N_incoming_data = {{_dynamic_N_incoming_ptr}}.get_data_ptr()
     cdef int32_t* _N_outgoing_data = {{_dynamic_N_outgoing_ptr}}.get_data_ptr()
 
+    {% if iterator_func=='range' %}
+    cdef int64_t _iter_idx, _iter_n
+    {% endif %}
+
     # The following variables are only used for probabilistic connections
     {% if iterator_func=='sample' %}
     cdef int _iter_sign
@@ -94,7 +98,24 @@ cdef void _flush_buffer(int[:] buf,DynamicArray1DCpp[int32_t]* dynarr, int buf_l
         {% endif %}
         {{vector_code['setup_iterator']|autoindent}}
         {% if iterator_func=='range' %}
-        for {{inner_variable}} in range(_iter_low, _iter_high, _iter_step):
+        # Compute trip count so Cython compiles a pure C for-loop instead of
+        # falling back to a Python range() iterator when _iter_step is dynamic.
+        if _iter_step > 0:
+            if _iter_low < _iter_high:
+                with _cython.cdivision(True):
+                    _iter_n = (<int64_t>_iter_high - <int64_t>_iter_low - 1) // <int64_t>_iter_step + 1
+            else:
+                _iter_n = 0
+        elif _iter_step < 0:
+            if _iter_low > _iter_high:
+                with _cython.cdivision(True):
+                    _iter_n = (<int64_t>_iter_low - <int64_t>_iter_high - 1) // (-<int64_t>_iter_step) + 1
+            else:
+                _iter_n = 0
+        else:
+            raise ValueError("range() arg 3 must not be zero")
+        for _iter_idx in range(_iter_n):
+            {{inner_variable}} = _iter_low + _iter_idx * _iter_step
         {% elif iterator_func=='sample' %}
         {% if iterator_kwds['sample_size'] == 'fixed' %}
         # Note that the following code is written in a slightly convoluted way,
