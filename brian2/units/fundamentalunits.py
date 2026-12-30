@@ -1729,17 +1729,14 @@ class Quantity(np.ndarray):
     put._do_not_run_doctests = True
 
     def clip(self, a_min, a_max, *args, **kwds):  # pylint: disable=C0111
-        fail_for_dimension_mismatch(self, a_min, "clip")
-        fail_for_dimension_mismatch(self, a_max, "clip")
+        if a_min is not None:
+            fail_for_dimension_mismatch(self, a_min, "clip")
+            a_min = np.asarray(a_min)
+        if a_max is not None:
+            fail_for_dimension_mismatch(self, a_max, "clip")
+            a_max = np.asarray(a_max)
         return Quantity(
-            np.clip(
-                np.asarray(self),
-                np.asarray(a_min),
-                np.asarray(a_max),
-                *args,
-                **kwds,
-            ),
-            self.dim,
+            np.clip(np.asarray(self), a_min, a_max, *args, **kwds), self.dim
         )
 
     clip.__doc__ = np.ndarray.clip.__doc__

@@ -943,6 +943,19 @@ def test_unitsafe_functions():
 
 
 @pytest.mark.codegen_independent
+def test_clip_none_bounds():
+    v = [-2, 0, 3] * mV
+    assert_allclose(v.clip(None, 1 * mV), [-2, 0, 1] * mV)
+    assert_allclose(v.clip(-1 * mV, None), [-1, 0, 3] * mV)
+    assert_allclose(v.clip(None, None), v)
+
+    with pytest.raises(DimensionMismatchError):
+        v.clip(None, 1 * ms)
+    with pytest.raises(DimensionMismatchError):
+        v.clip(1 * ms, None)
+
+
+@pytest.mark.codegen_independent
 def test_special_case_numpy_functions():
     """
     Test a couple of functions/methods that need special treatment.
