@@ -977,6 +977,26 @@ def test_spatialneuron_timedarray():
     )
 
 
+@pytest.mark.standalone_compatible
+@numpy_needs_scipy
+def test_spatialneuron_index_in_equations():
+    # the index "i" should not clash with variables in the template
+    morpho = Cylinder(length=1 * mm, diameter=1 * um, n=5)
+    Im = "Im = -0.1*mS/cm**2*v : amp/meter**2\n"
+    neuron = SpatialNeuron(
+        morpho,
+        Im + "I = i*0.01*nA : amp (point current)",
+        method="exponential_euler",
+    )
+    reference = SpatialNeuron(
+        morpho, Im + "I : amp (point current)", method="exponential_euler"
+    )
+    reference.I = np.arange(5) * 0.01 * nA
+    run(1 * ms)
+    assert np.all(reference.v[1:] > 0 * mV)
+    assert_allclose(neuron.v[:], reference.v[:])
+
+
 if __name__ == "__main__":
     test_custom_events()
     test_construction()
@@ -995,3 +1015,4 @@ if __name__ == "__main__":
     test_spatialneuron_morphology_assignment()
     test_spatialneuron_capacitive_currents()
     test_spatialneuron_timedarray()
+    test_spatialneuron_index_in_equations()
