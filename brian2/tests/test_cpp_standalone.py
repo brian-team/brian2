@@ -2,7 +2,9 @@ import os
 import platform
 import tempfile
 
+# pyrefly: ignore[missing-import]
 import pytest
+# pyrefly: ignore[missing-import]
 from numpy.testing import assert_allclose, assert_equal
 
 from brian2 import *
@@ -733,9 +735,13 @@ def test_change_parameter_without_recompile():
     G.v = np.arange(10) * volt
     mon = StateMonitor(G, "s", record=True)
     run(3 * defaultclock.dt)
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.x, np.arange(10))
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.n, np.arange(10))
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.b, np.arange(10) % 2 == 0)
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.v, np.arange(10) * volt)
     assert_allclose(
         mon.s.T / nA,
@@ -757,9 +763,13 @@ def test_change_parameter_without_recompile():
             "on_off.values=True",
         ]
     )
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.x, np.ones(10) * 5)
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.n, np.ones(10) * 17)
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.b, np.ones(10, dtype=bool))
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.v, np.ones(10) * 3 * volt)
     assert_allclose(
         mon.s.T / nA,
@@ -791,9 +801,13 @@ def test_change_parameter_without_recompile():
             "stim.values=init_stim_values.dat",
         ]
     )
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.x, ar)
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.n, ar)
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.b, np.arange(10) % 2 != 0)
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.v, ar * volt)
     assert_allclose(
         mon.s.T / nA,
@@ -823,6 +837,8 @@ def test_change_parameter_without_recompile_errors():
         device.run(run_args={G.v: 5 * siemens})
     with pytest.raises(TypeError):
         device.run(run_args={G.v: np.arange(9) * volt})
+    with pytest.raises(RuntimeError):
+        device.run(run_args={G[:2].v: 9 * volt})
 
     reset_device()
 
@@ -852,9 +868,13 @@ def test_change_parameter_without_recompile_dict_syntax():
     G.v = np.arange(10) * volt
     mon = StateMonitor(G, "s", record=True)
     run(3 * defaultclock.dt)
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.x, np.arange(10))
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.n, np.arange(10))
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.b, np.arange(10) % 2 == 0)
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.v, np.arange(10) * volt)
     assert_allclose(
         mon.s.T / nA,
@@ -867,9 +887,13 @@ def test_change_parameter_without_recompile_dict_syntax():
         ),
     )
     device.run(run_args={G.x: 5, G.v: 3 * volt, G.n: 17, G.b: True, on_off: True})
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.x, np.ones(10) * 5)
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.n, np.ones(10) * 17)
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.b, np.ones(10, dtype=bool))
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.v, np.ones(10) * 3 * volt)
     assert_allclose(
         mon.s.T / nA,
@@ -892,9 +916,13 @@ def test_change_parameter_without_recompile_dict_syntax():
             stim: ar2,
         }
     )
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.x, ar)
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.n, ar)
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.b, np.arange(10) % 2 != 0)
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.v, ar * volt)
     assert_allclose(
         mon.s.T / nA,
@@ -918,13 +946,16 @@ def test_change_synapse_parameter_without_recompile_dict_syntax():
     S.connect(j="i")
     S.w = np.arange(10)
     run(0 * ms)
+    # pyrefly: ignore[unknown-name]
     assert array_equal(S.w, np.arange(10))
 
     device.run(run_args={S.w: 17})
+    # pyrefly: ignore[unknown-name]
     assert array_equal(S.w, np.ones(10) * 17)
 
     ar = np.arange(10) * 2.0
     device.run(run_args={S.w: ar})
+    # pyrefly: ignore[unknown-name]
     assert array_equal(S.w, ar)
 
     reset_device()
@@ -947,17 +978,23 @@ def test_change_parameter_without_recompile_dependencies():
     G.w = "v/volt*2"
 
     run(0 * ms)
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.v, np.arange(10))
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.w, np.arange(10) * 2)
 
     device.run(run_args=["neurons.v=5"])
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.v, np.ones(10) * 5 * volt)
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.w, np.ones(10) * 5 * 2)
 
     ar = np.arange(10) * 2.0
     ar.astype(G.v.dtype).tofile(os.path.join(device.project_dir, "init_values_v2.dat"))
     device.run(run_args=["neurons.v=init_values_v2.dat"])
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.v, ar * volt)
+    # pyrefly: ignore[unknown-name]
     assert array_equal(G.w, ar * 2)
 
     reset_device()
@@ -1041,8 +1078,11 @@ def test_change_parameters_multiprocessing():
 
     for idx, result in zip(range(5), results):
         v, w, x = result
+        # pyrefly: ignore[unknown-name]
         assert array_equal(v, np.ones(10) * idx * volt)
+        # pyrefly: ignore[unknown-name]
         assert array_equal(w, np.arange(10))
+        # pyrefly: ignore[unknown-name]
         assert array_equal(x, np.arange(10) * idx)
 
 

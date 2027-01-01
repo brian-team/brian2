@@ -1371,7 +1371,10 @@ class CPPStandaloneDevice(Device):
                 f"init_{key.group_name}_{key.name}_{md5(value_ar.data).hexdigest()}.dat"
             )
             string_value = os.path.join("static_arrays", value_name)
-        name = f"{key.variable.owner.name}.{key.variable.name}"
+        if key.index_var in ("_idx", "0"):
+            name = f"{key.variable.owner.name}.{key.variable.name}"
+        else:
+            name = f"{key.group_name}.{key.name}"
         return name, string_value, value_name, value_ar
 
     def _prepare_timed_array_run_arg(self, key, value):
