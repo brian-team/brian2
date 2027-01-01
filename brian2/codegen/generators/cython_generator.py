@@ -653,7 +653,7 @@ cdef int32_t _poisson_ptrs(double lam, int _vectorisation_idx):
 cdef int32_t _poisson(double lam, int32_t _idx):
   if lam >= 10:
     return _poisson_ptrs(lam, _idx)
-  elif lam == 0:
+  elif lam <= 0:
     return 0
   else:
     return _poisson_mult(lam, _idx)
