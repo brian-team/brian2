@@ -1,5 +1,6 @@
 import itertools
 
+# pyrefly: ignore[missing-import]
 import numpy
 
 from brian2.codegen.cpp_prefs import C99Check
@@ -738,7 +739,7 @@ int32_t _poisson_ptrs(double lam, int _vectorisation_idx) {
 int32_t _poisson(double lam, int32_t _idx) {
   if (lam >= 10)
     return _poisson_ptrs(lam, _idx);
-  else if (lam == 0)
+  else if (lam <= 0)
     return 0;
   else
     return _poisson_mult(lam, _idx);

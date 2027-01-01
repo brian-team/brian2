@@ -1,9 +1,14 @@
+from sympy.tensor import array
+import brian2.utils.arrays
+import brian2.utils.arrays
 import os
 import shutil
 import tempfile
 from math import comb
 
+# pyrefly: ignore[missing-import]
 import pytest
+# pyrefly: ignore[missing-import]
 from numpy.testing import assert_equal
 
 from brian2 import *
@@ -1113,28 +1118,31 @@ def test_poisson():
     # Just check that it does not raise an error and that it produces some
     # values
     G = NeuronGroup(
-        5,
+        6,
         """
         l : 1
         x : integer
         y : integer
         z : integer
+        w : integer
         """,
     )
-    G.l = [0, 1, 5, 15, 25]
+    G.l = [-1, 0, 1, 5, 15, 25]
     G.run_regularly(
         """
         x = poisson(l)
         y = poisson(5)
         z = poisson(0)
+        w = poisson(-1)
         """
     )
-    mon = StateMonitor(G, ["x", "y", "z"], record=True)
+    mon = StateMonitor(G, ["x", "y", "z", "w"], record=True)
     run(100 * defaultclock.dt)
-    assert_equal(mon.x[0], 0)
-    assert all(np.var(mon.x[1:], axis=1) > 0)
+    assert_equal(mon.x[:2], 0)
+    assert all(np.var(mon.x[2:], axis=1) > 0)
     assert all(np.var(mon.y, axis=1) > 0)
     assert_equal(mon.z, 0)
+    assert_equal(mon.w, 0)
 
 
 def test_declare_types():
@@ -1271,6 +1279,7 @@ if __name__ == "__main__":
     # prefs.codegen.target = 'numpy'
     import time
 
+    # pyrefly: ignore[missing-import]
     from _pytest.outcomes import Skipped
 
     from brian2 import prefs

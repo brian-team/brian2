@@ -1,5 +1,6 @@
 import itertools
 
+# pyrefly: ignore[missing-import]
 import numpy as np
 
 from brian2.core.functions import DEFAULT_FUNCTIONS, timestep
@@ -377,6 +378,7 @@ def rand_func(vectorisation_idx):
 
 
 def poisson_func(lam, vectorisation_idx):
+    lam = np.maximum(lam, 0)
     try:
         N = len(vectorisation_idx)
         return np.random.poisson(lam, size=N)
