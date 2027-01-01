@@ -125,8 +125,6 @@ for _{{outer_index}} in range({{outer_index_size}}):
 
     _vectorisation_idx = {{inner_variable}}
     {{vector_code['generator_expr']|autoindent}}
-    _vectorisation_idx = _{{result_index}}
-    _raw{{result_index_array}} = _{{result_index}} + {{result_index_offset}}
     {% if result_index_condition %}
     {% if result_index_used %}
     {# The condition could index outside of array range #}
@@ -137,6 +135,7 @@ for _{{outer_index}} in range({{outer_index_size}}):
     else:
         _in_range = _numpy.logical_and(_{{result_index}}>=0, _{{result_index}}<{{result_index_size}})
         _{{result_index}} = _{{result_index}}[_in_range]
+        {{inner_variable}} = {{inner_variable}}[_in_range]
     {% else %}
     if _numpy.isscalar(_{{result_index}}):
         _min_val = _max_val = _{{result_index}}
@@ -152,6 +151,8 @@ for _{{outer_index}} in range({{outer_index_size}}):
         raise IndexError("index {{result_index}}=%d outside allowed range from 0 to %d, and the condition refers to a post-synaptic variable" % (_max_val, {{result_index_size}}-1))
     {% endif %}
     {% endif %}
+    _vectorisation_idx = _{{result_index}}
+    _raw{{result_index_array}} = _{{result_index}} + {{result_index_offset}}
     {{vector_code['create_cond']|autoindent}}
     {% endif %}
     {% if if_expression!='True' and result_index_condition %}
