@@ -3054,6 +3054,28 @@ def test_synapse_generator_out_of_range():
 
 
 @pytest.mark.standalone_compatible
+def test_synapse_generator_skip_invalid_condition():
+    """Skip invalid neighbours before checking their state and the offset."""
+    G = NeuronGroup(4, "v : 1")
+    G.v = [1, 0, 1, 0]
+    forward = Synapses(G, G)
+    forward.connect(
+        j="i+k for k in range(-1, 2) if v_post > 0 and k != 0", skip_if_invalid=True
+    )
+    reverse = Synapses(G, G)
+    reverse.connect(
+        i="j+k for k in range(-1, 2) if v_pre > 0 and k != 0", skip_if_invalid=True
+    )
+    run(0 * ms)  # for standalone
+
+    expected = np.zeros((4, 4))
+    expected[1, [0, 2]] = 1
+    expected[3, 2] = 1
+    _compare(forward, expected)
+    _compare(reverse, expected.T)
+
+
+@pytest.mark.standalone_compatible
 def test_synapse_generator_deterministic():
     # Same as "test_connection_string_deterministic" but using the generator
     # syntax
