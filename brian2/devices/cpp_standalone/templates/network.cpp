@@ -9,8 +9,6 @@
 
 {{ openmp_pragma('include') }}
 
-#define Clock_epsilon 1e-14
-
 double Network::_last_run_time = 0.0;
 double Network::_last_run_completed_fraction = 0.0;
 bool Network::_globally_stopped = false;
@@ -147,12 +145,10 @@ BaseClock* Network::next_clocks()
     // find set of equal clocks
     curclocks.clear();
 
-    double t = minclock->t[0];
     for(std::set<BaseClock*>::iterator i=clocks.begin(); i!=clocks.end(); i++)
     {
         BaseClock *clock = *i;
-        double s = clock->t[0];
-        if(s==t || fabs(s-t)<=Clock_epsilon)
+        if(clock->same_time(minclock))
             curclocks.insert(clock);
     }
     return minclock;

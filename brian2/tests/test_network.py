@@ -1995,6 +1995,18 @@ def test_small_runs():
 
 
 @pytest.mark.standalone_compatible
+def test_simultaneous_clocks_long_run():
+    # after 64s, rounding errors for t are bigger than 1e-14
+    group = NeuronGroup(1, "x : 1", dt=100 * ms)
+    group.run_regularly("x += 1", dt=100 * ms)
+    before = StateMonitor(group, "x", record=0, dt=300 * ms, when="before_start")
+    after = StateMonitor(group, "x", record=0, dt=300 * ms, when="end")
+    run(100 * second)
+    assert_equal(before.x[0], np.arange(334) * 3)
+    assert_equal(after.x[0], np.arange(334) * 3 + 1)
+
+
+@pytest.mark.standalone_compatible
 @pytest.mark.multiple_runs
 def test_both_equal():
     # check all objects added by Network.add() also have their contained_objects added to 'Network'
@@ -2255,6 +2267,7 @@ if __name__ == "__main__":
         test_magic_scope,
         test_runtime_rounding,
         test_small_runs,
+        test_simultaneous_clocks_long_run,
         test_both_equal,
         test_long_run,
         test_long_run_dt_change,

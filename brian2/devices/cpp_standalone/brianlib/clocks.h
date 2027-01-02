@@ -19,7 +19,17 @@ public:
 	double *t;
 	virtual void tick() = 0;
 	virtual void set_interval(double start, double end) = 0;
+	virtual double get_dt() { return 0.0; };  // 0 for clocks without dt
 	inline bool running() { return timestep[0]<i_end; };
+	// same rules as same_time in brian2/core/clocks.py
+	inline bool same_time(BaseClock *other)
+	{
+		const double dt1 = get_dt();
+		const double dt2 = other->get_dt();
+		const double ref_dt = (dt1 > 0 && dt2 > 0) ? std::min(dt1, dt2) : std::max(dt1, dt2);
+		const double tolerance = ref_dt > 0 ? 1e-4*ref_dt : 1e-14;
+		return fabs(t[0] - other->t[0]) < tolerance;
+	}
 protected:
 	int64_t i_end;
 };
@@ -30,6 +40,7 @@ public:
 	double epsilon;
 	double *dt;
 	Clock(double _epsilon=1e-14) : epsilon(_epsilon) { i_end = 0;};
+	double get_dt() { return dt[0]; };
     inline void tick()
     {
         timestep[0] += 1;
