@@ -1,3 +1,4 @@
+import ast
 import itertools
 
 import numpy as np
@@ -158,6 +159,8 @@ class NumpyCodeGenerator(CodeGenerator):
                 # We make sure that we only add code to `lines` after it went
                 # through completely
                 ufunc_lines = []
+                if statement.inplace and statement.var in created_vars:
+                    ufunc_lines.append(self.copy_variable(statement.var))
                 # No need to load a variable if it is only in read because of
                 # the in-place operation
                 if (
@@ -276,6 +279,17 @@ class NumpyCodeGenerator(CodeGenerator):
                 lines.append(line)
         return lines
 
+    @staticmethod
+    def copy_variable(varname):
+        """
+        Code to copy the values of a variable before changing them in-place.
+
+        After a statement such as ``y = x``, both names refer to the same array,
+        an in-place operation on one of them would therefore change both. Note
+        that ``[()]`` converts 0-dimensional arrays back to scalars.
+        """
+        return f"{varname} = _numpy.array({varname})[()]"
+
     def conditional_write(
         self, line, stmt, variables, conditional_write_vars, created_vars
     ):
@@ -315,7 +329,19 @@ class NumpyCodeGenerator(CodeGenerator):
                 self.read_arrays(read, write, indices, variables, variable_indices)
             )
             created_vars = {stmt.var for stmt in statements if stmt.op == ":="}
+            # Variables that might refer to the same array as another variable
+            aliased_vars = set()
             for stmt in statements:
+                if stmt.var in aliased_vars and (
+                    stmt.inplace or stmt.var in conditional_write_vars
+                ):
+                    lines.append(self.copy_variable(stmt.var))
+                expr_node = ast.parse(stmt.expr.strip(), mode="eval").body
+                if isinstance(expr_node, (ast.Name, ast.Call)):
+                    # For "y = x", but also for function calls like "y = int(x)",
+                    # both names can refer to the same array. All operators
+                    # create a new array.
+                    aliased_vars |= {stmt.var} | get_identifiers(stmt.expr)
                 line = self.translate_statement(stmt)
                 line = self.conditional_write(
                     line, stmt, variables, conditional_write_vars, created_vars

@@ -2839,6 +2839,26 @@ def test_synapses_to_synapses_different_sizes():
     assert_allclose(modulatory_conn.w_post, 2 * np.arange(100))
 
 
+@pytest.mark.standalone_compatible
+def test_synaptic_inplace_operations_after_assignment():
+    # After a statement like "y = x", an in-place operation on one of the two
+    # variables should not change the other one
+    source = NeuronGroup(2, "", threshold="True")
+    target = NeuronGroup(2, "v : 1")
+    S1 = Synapses(source, target, "w : 1\nw_old : 1", on_pre="w_old = w; w += 1")
+    S1.connect(j="i")
+    S1.w = "i + 1"
+    # Several synapses per target
+    S2 = Synapses(source, target, "w : 1", on_pre="a = w; b = a; a += 1; v_post += b")
+    S2.connect()
+    S2.w = "i + 1"
+    run(defaultclock.dt)
+    assert_allclose(S1.w_old[:], [1, 2])
+    assert_allclose(S1.w[:], [2, 3])
+    assert_allclose(target.v[:], [3, 3])
+    assert_allclose(S2.w[:], [1, 1, 2, 2])
+
+
 def test_ufunc_at_vectorisation():
     if prefs.codegen.target != "numpy":
         pytest.skip("numpy-only test")
