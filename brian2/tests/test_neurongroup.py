@@ -1825,6 +1825,61 @@ def test_aliasing_in_statements():
     assert_allclose(g.x_1_[:], np.array([0]))
 
 
+@pytest.mark.standalone_compatible
+def test_inplace_operations_after_assignment():
+    # After a statement like "y = x", an in-place operation on one of the two
+    # variables should not change the other one
+    eqs = """
+    x : 1
+    y : 1
+    """
+    x0 = np.array([5, 7])
+    reset_source = NeuronGroup(2, eqs, threshold="True", reset="y = x; x -= 1")
+    reset_target = NeuronGroup(2, eqs, threshold="True", reset="y = x; y -= 1")
+    reset_local = NeuronGroup(
+        2, eqs, threshold="True", reset="old = x; x *= 0.5; y = old"
+    )
+    regular_source = NeuronGroup(2, eqs)
+    regular_source.run_regularly("y = x; x -= 1")
+    regular_target = NeuronGroup(2, eqs)
+    regular_target.run_regularly("y = x; y -= 1")
+    conditional = NeuronGroup(
+        2,
+        """
+        dx/dt = 0/second : 1 (unless refractory)
+        y : 1
+        """,
+        threshold="False",
+        refractory=0 * ms,
+        method="euler",
+    )
+    conditional.run_regularly("y = x; x = 0")
+    groups = [
+        reset_source,
+        reset_target,
+        reset_local,
+        regular_source,
+        regular_target,
+        conditional,
+    ]
+    for group in groups:
+        group.x = x0
+    run(defaultclock.dt)
+
+    assert_allclose(reset_source.x[:], x0 - 1)
+    assert_allclose(reset_source.y[:], x0)
+    assert_allclose(reset_target.x[:], x0)
+    assert_allclose(reset_target.y[:], x0 - 1)
+    assert_allclose(reset_local.x[:], x0 * 0.5)
+    assert_allclose(reset_local.y[:], x0)
+    assert_allclose(regular_source.x[:], x0 - 1)
+    assert_allclose(regular_source.y[:], x0)
+    assert_allclose(regular_target.x[:], x0)
+    assert_allclose(regular_target.y[:], x0 - 1)
+    assert_allclose(conditional.x[:], 0)
+    assert_allclose(conditional.y[:], x0)
+
+
 @pytest.mark.codegen_independent
 def test_get_states():
     G = NeuronGroup(
