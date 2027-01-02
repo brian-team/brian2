@@ -7,6 +7,10 @@
 #}
 {% extends 'common_group.cpp' %}
 
+{% block extra_headers %}
+#include <map>
+{% endblock %}
+
 {% block maincode %}
 
 const size_t _old_num_synapses = {{N}};

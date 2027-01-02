@@ -244,6 +244,18 @@ def test_connection_arrays():
 
 
 @pytest.mark.standalone_compatible
+def test_connection_arrays_multisynaptic_index():
+    G = NeuronGroup(3, "v : 1")
+    S = Synapses(G, G, "w : 1", multisynaptic_index="k")
+    # The pair (0, 1) is repeated, and not all repetitions are adjacent
+    S.connect(i=[0, 0, 1, 2, 0], j=[1, 1, 2, 0, 1])
+    S.w = "10*i + k"
+    run(0 * ms)
+    assert_equal(S.k[:], [0, 1, 0, 0, 2])
+    assert_allclose(S.w[:], [0, 1, 10, 20, 2])
+
+
+@pytest.mark.standalone_compatible
 def test_connection_string_deterministic_full():
     G = NeuronGroup(17, "")
     G2 = NeuronGroup(4, "")
